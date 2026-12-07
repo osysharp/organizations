@@ -1,0 +1,14 @@
+namespace Osysharp.Organizations.ServicePlans;
+
+using Osysharp.Ui;
+using Osysharp.Organizations;
+
+/// The Accounts add-on's settings sections, shown to the app's organisation managers.
+public class AccountSettingsSections : ISettingsProvider {
+  public SettingsLink[] Sections() {
+    return [
+      new SettingsLink { Label = "Tiers", To = "/settings/tiers", Group = "Organizations", Icon = Icons.Building, Order = 30,
+                         Shown = ManagesOrganizations, Hint = "The levels of service an organisation can be on, and what each includes." },
+    ];
+  }
+}

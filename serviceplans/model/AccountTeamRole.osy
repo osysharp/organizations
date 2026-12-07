@@ -1,0 +1,12 @@
+namespace Osysharp.Organizations.ServicePlans;
+
+// ⚠ Appended, never inserted: an enum is stored by position.
+/// A person's part in an organisation's account team.
+public enum AccountTeamRole {
+  /// The one person the organisation's work goes to first — its account manager, its named engineer.
+  [Label("Owner")] Owner,
+  /// One of the people who share the account (a pod).
+  [Label("Team")] Member,
+  /// Who covers when the owner is away.
+  [Label("Backup")] Backup,
+}

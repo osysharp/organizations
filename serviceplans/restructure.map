@@ -1,0 +1,12 @@
+# restructure.map — written by `osy restructure --apply`: old key -> new key, one line per moved declaration.
+# Read by the deploy and by repository checks that key by name. Keep it until the deployed move has passed them.
+Osysharp.Organizations.ServicePlans.AccountOwnerOf -> Osysharp.Organizations.ServicePlans.CustomerAccount.AccountOwner
+Osysharp.Organizations.ServicePlans.AccountTeamOf -> Osysharp.Organizations.ServicePlans.CustomerAccount.AccountTeam
+Osysharp.Organizations.ServicePlans.AddToAccountTeam -> Osysharp.Organizations.ServicePlans.CustomerAccount.PutOnAccountTeam
+Osysharp.Organizations.ServicePlans.DefaultTier -> Osysharp.Organizations.ServicePlans.OrganizationTier.DefaultTier
+Osysharp.Organizations.ServicePlans.EntitlementsOf -> Osysharp.Organizations.ServicePlans.CustomerAccount.CurrentEntitlements
+Osysharp.Organizations.ServicePlans.IsVipPerson -> Osysharp.Organizations.ServicePlans.VipMembership.IsVip
+Osysharp.Organizations.ServicePlans.MarkVip -> Osysharp.Organizations.ServicePlans.CustomerAccount.MarkVip
+Osysharp.Organizations.ServicePlans.SetAccountOwner -> Osysharp.Organizations.ServicePlans.CustomerAccount.SetAccountOwner
+Osysharp.Organizations.ServicePlans.TierOfAccount -> Osysharp.Organizations.ServicePlans.OrganizationTier.OfAccount
+Osysharp.Organizations.ServicePlans.UnmarkVip -> Osysharp.Organizations.ServicePlans.CustomerAccount.UnmarkVip

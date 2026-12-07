@@ -11,7 +11,7 @@ and the mail domains that place a newcomer. Take this kit as well when the organ
 // app.osy
 use Osysharp.Identity@0;
 use Osysharp.Organizations@0;
-use Osysharp.Organizations.ServicePlans@0;
+use Osysharp.Organizations.ServicePlans@1;
 ```
 
 ```osy
@@ -69,10 +69,10 @@ and what everybody on it is entitled to, kept on Save. Write a component called 
 
 | | |
 |---|---|
-| `DefaultTier()` · `TierOfAccount(org)` | the default tier · the tier an organisation is on, or the default |
-| `EntitlementsOf(org)` | what applies to an organisation now — its own contract first, then its tier's |
-| `AccountOwnerOf(org)` · `AccountTeamOf(org)` · `SetAccountOwner(org, person)` · `AddToAccountTeam(org, person, role)` | the account team |
-| `MarkVip(org, person)` · `UnmarkVip(org, person)` · `IsVipPerson(person)` | VIPs |
+| `OrganizationTier.DefaultTier()` · `OrganizationTier.OfAccount(org)` | the default tier · the tier an organisation is on, or the default |
+| `org.CurrentEntitlements()` | what applies to an organisation now — its own contract first, then its tier's |
+| `org.AccountOwner()` · `org.AccountTeam()` · `org.SetAccountOwner(person)` · `org.PutOnAccountTeam(person, role)` | the account team |
+| `org.MarkVip(person)` · `org.UnmarkVip(person)` · `VipMembership.IsVip(person)` | VIPs |
 
 `Osysharp.WorkQueues` uses all of it: a customer's work goes to its account owner first, then the backup and the pod, and
 its promise is chosen by its tier and whether the person asking is a VIP.
@@ -97,11 +97,11 @@ using AccountsKitTests;
 void an_organisation_is_entitled_to_its_own_contract_first_then_its_tiers() {
   runas (Sam) {
     var acme = Company.Single(c => c.Name == "Acme");
-    var all = EntitlementsOf(acme);
+    var all = acme.CurrentEntitlements();
     Assert.Equal(2, all.Count);
     Assert.Equal("Named engineer", all[0].Name);
     Assert.Equal("Phone support", all[1].Name);
-    Assert.Equal("Standard", DefaultTier()!.Name);
+    Assert.Equal("Standard", OrganizationTier.DefaultTier()!.Name);
   }
 }
 ```
@@ -141,14 +141,14 @@ void the_account_team_has_one_owner_and_a_backup_and_the_companys_people_see_who
     var acme = Company.Single(c => c.Name == "Acme");
     var sam = Person.Single(p => p.Email == "sam@supplier.test");
     var kim = Person.Single(p => p.Email == "kim@supplier.test");
-    SetAccountOwner(acme, sam);
-    AddToAccountTeam(acme, kim, AccountTeamRole.Backup);
+    acme.SetAccountOwner(sam);
+    acme.PutOnAccountTeam(kim, AccountTeamRole.Backup);
     UnitOfWork.Commit();
-    SetAccountOwner(acme, kim);
+    acme.SetAccountOwner(kim);
     UnitOfWork.Commit();
-    Assert.Equal("kim@supplier.test", AccountOwnerOf(acme)!.Email);
+    Assert.Equal("kim@supplier.test", acme.AccountOwner()!.Email);
     Assert.Equal(1, AccountTeamMember.Count(m => m.Organization == acme && m.Role == AccountTeamRole.Owner));
-    Assert.Equal(2, AccountTeamOf(acme).Count);
+    Assert.Equal(2, acme.AccountTeam().Count);
   }
   runas (Ada) { Assert.Equal(2, AccountTeamMember.Count()); }
   runas (Gil) { Assert.Equal(0, AccountTeamMember.Count()); }

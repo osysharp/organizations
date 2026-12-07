@@ -6,5 +6,5 @@ app AccountsKitTests {
   tests "**/*.test.osy";
   use Osysharp.Identity@0;
   use Osysharp.Organizations@0;
-  use Osysharp.Organizations.ServicePlans@0;
+  use Osysharp.Organizations.ServicePlans@1;
 }

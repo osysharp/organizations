@@ -1,0 +1,22 @@
+namespace Osysharp.Organizations.ServicePlans;
+
+using Osysharp.Identity;
+using Osysharp.Organizations;
+
+/// One of the APP's people looking after an organisation — its owner, a pod member, its backup. The app's own accounts,
+/// not the organisation's people.
+[Unique(Organization, Member, "They are already on the account team.")]
+public entity AccountTeamMember {
+  [Required] CustomerAccount Organization;
+  [Required] Principal Member;
+  AccountTeamRole Role = AccountTeamRole.Member;
+  security {
+    // The managers see every team; the person on one sees it; the organisation's own people see who looks after them.
+    allow read when ManagesOrganizations;
+    allow read when IsAuthenticator;
+    allow read when ManagesOrganizations || IsAuthenticator || IsAuthenticated
+      where Member == user
+         || Membership.Any(m => m.Organization == Organization && m.Member == user && m.IsActive);
+    allow create, update, delete when ManagesOrganizations;
+  }
+}

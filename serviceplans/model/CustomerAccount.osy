@@ -1,0 +1,90 @@
+namespace Osysharp.Organizations.ServicePlans;
+
+using Osysharp.Identity;
+using Osysharp.Organizations;
+
+// What a business app needs to know about the service an organisation gets — so a support, sales or success kit can
+// route, prioritise and promise by it. This kit CARRIES it; it decides nothing with it (routing by account, an SLA chosen
+// by tier, cover while the owner is away are the Inbox's).
+
+/// An organisation the app SERVES — a customer company, a client, a tenant — with the level of service it is on. The BASE
+/// an app derives its customers from (`Company : CustomerAccount`); a team of the app's own people stays a plain
+/// `Organization`, because it is served by nobody.
+///
+/// ⚑ THE APP STATES WHAT ITS CUSTOMERS' OWN PEOPLE MAY DO, so it is `Extensible`, like the `Organization` it derives from:
+///   this block grants what is true in every app — the organisation managers do everything, its people see it — and an
+///   app's own subtype states its own grants (they are never inherited). The floor below holds whatever they grant.
+[Authority(Extensible)]
+public entity CustomerAccount : Organization {
+  /// The level of service it is on — what its entitlements default to, and what a support kit chooses a promise by.
+  /// None: the app's default (`OrganizationTier.DefaultTier()`).
+  OrganizationTier? Tier;
+
+  security {
+    allow read when ManagesOrganizations || IsAuthenticator;
+    allow read when IsOrganizationMember where Membership.Any(m => m.Organization.Id == Id && m.Member == user);
+    allow create, update when ManagesOrganizations;
+    // SECURITY-INVARIANT(organizations-service-is-the-apps-to-assign): the level of service an organisation is on is the
+    // app's organisation managers' to set — never its own people's, whatever the app lets them edit about it.
+    // Guarded by tests/service.test.osy.
+    deny update Tier when !ManagesOrganizations;
+  }
+
+  // ── what an app calls ───────────────────────────────────────────────────────────────────────────────────────────────
+
+  /// What `org` is entitled to now — its own (its contract) first, then its tier's.
+  [SuppressWarning("cost-unbounded-read")]   // one organisation's entitlements and its tier's
+  public List<Entitlement> CurrentEntitlements() {
+    var now = DateTime.UtcNow;
+    var own = Entitlement.Where(e => e.Organization == this && (e.ValidFrom == null || e.ValidFrom <= now)
+      && (e.ValidUntil == null || e.ValidUntil > now)).OrderBy(e => e.Name).ToList();
+    if (this.Tier == null) { return own; }
+    var tier = this.Tier!;
+    var byTier = Entitlement.Where(e => e.Tier == tier && e.Organization == null && (e.ValidFrom == null || e.ValidFrom <= now)
+      && (e.ValidUntil == null || e.ValidUntil > now)).OrderBy(e => e.Name).ToList();
+    foreach (var e in byTier) { own.Add(e); }
+    return own;
+  }
+
+  /// Who owns `org`'s account — the first person its work goes to — or null.
+  public Principal? AccountOwner() {
+    var owner = AccountTeamMember.FirstOrDefault(m => m.Organization == this && m.Role == AccountTeamRole.Owner);
+    return owner == null ? null : owner.Member;
+  }
+
+  /// `org`'s account team, owner first, then backups, then the rest.
+  [SuppressWarning("cost-unbounded-read")]   // one organisation's account team
+  public List<AccountTeamMember> AccountTeam() {
+    return AccountTeamMember.Where(m => m.Organization == this).Include(m => m.Member).OrderBy(m => m.Role).ToList();
+  }
+
+  /// Make `person` the owner of `org`'s account; a previous owner stays on the team.
+  [SuppressWarning("cost-unbounded-read")]   // one organisation's owners — one, as this keeps it
+  public AccountTeamMember SetAccountOwner(Principal person) {
+    foreach (var o in AccountTeamMember.Where(m => m.Organization == this && m.Role == AccountTeamRole.Owner && m.Member != person).ToList()) {
+      o.Role = AccountTeamRole.Member;
+    }
+    return this.PutOnAccountTeam(person, AccountTeamRole.Owner);
+  }
+
+  /// Put `person` on `org`'s account team as `role` (or change their part on it).
+  public AccountTeamMember PutOnAccountTeam(Principal person, AccountTeamRole role = AccountTeamRole.Member) {
+    var existing = AccountTeamMember.FirstOrDefault(m => m.Organization == this && m.Member == person);
+    if (existing != null) { existing.Role = role; return existing; }
+    return new AccountTeamMember { Organization = this, Member = person, Role = role };
+  }
+
+  /// Make `person` a VIP at `org`, making them a member first when they are not. Already one: unchanged.
+  public VipMembership MarkVip(Principal person) {
+    var m = Join(this, person);
+    var held = VipMembership.FirstOrDefault(v => v.Membership == m);
+    if (held != null) { return held; }
+    return new VipMembership { Membership = m };
+  }
+
+  /// `person` is no longer a VIP at `org`; they stay a member.
+  [SuppressWarning("cost-unbounded-read")]   // one person's VIP marks at one organisation
+  public void UnmarkVip(Principal person) {
+    foreach (var v in VipMembership.Where(v => v.Membership.Organization == this && v.Membership.Member == person).ToList()) { v.Delete(); }
+  }
+}

@@ -1,0 +1,28 @@
+namespace Osysharp.Organizations.ServicePlans;
+
+using Osysharp.Identity;
+using Osysharp.Organizations;
+
+/// What an organisation is entitled to — a channel, support hours, a response target, a named product — the BASE an app
+/// derives its own kind from (`SupportEntitlement : Entitlement { Channel Channel; TimeSpan FirstReplyWithin; }`), or
+/// uses as-is with a name. Attached to a TIER (everybody on it) or to one ORGANISATION (its own contract), for a period.
+///
+/// ⚑ THE APP STATES WHAT IT CARRIES, so it is `Extensible`: this block grants what is true in every app — the managers do
+///   everything, an organisation's people read what applies to them — and an app's own subtype states its own grants.
+[Authority(Extensible)]
+public entity Entitlement {
+  /// Everybody on this tier has it…
+  OrganizationTier? Tier;
+  /// …or this one organisation does (its contract — read before its tier's).
+  CustomerAccount? Organization;
+  [MaxLength(200)] string Name = "";
+  DateTime? ValidFrom;
+  DateTime? ValidUntil;
+  security {
+    allow read when ManagesOrganizations || IsAuthenticator;
+    allow read when IsOrganizationMember where
+      (Organization != null && Membership.Any(m => m.Organization == Organization && m.Member == user && m.IsActive))
+      || (Tier != null && CustomerAccount.Any(a => a.Tier == Tier && Membership.Any(m => m.Organization.Id == a.Id && m.Member == user && m.IsActive)));
+    allow create, update, delete when ManagesOrganizations;
+  }
+}

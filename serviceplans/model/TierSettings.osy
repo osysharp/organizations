@@ -9,16 +9,6 @@ namespace Osysharp.Organizations.ServicePlans;
 using Osysharp.Ui;
 using Osysharp.Organizations;
 
-/// The Accounts add-on's settings sections, shown to the app's organisation managers.
-public class AccountSettingsSections : ISettingsProvider {
-  public SettingsLink[] Sections() {
-    return [
-      new SettingsLink { Label = "Tiers", To = "/settings/tiers", Group = "Organizations", Icon = Icons.Building, Order = 30,
-                         Shown = ManagesOrganizations, Hint = "The levels of service an organisation can be on, and what each includes." },
-    ];
-  }
-}
-
 /// TIERS — each level of service: its name, its rank, what it is, and what everybody on it is entitled to. Nothing is
 /// saved until Save.
 [Composable]
@@ -52,7 +42,7 @@ public component TierEditor(string description = "The levels of service an organ
 /// ONE TIER — its name, rank and description, and what it includes, with its own box for the next thing it includes (so
 /// what is typed under one tier is never shown under another).
 [Composable]
-public component TierSection(OrganizationTier t, List<Entitlement> includes) {
+internal component TierSection(OrganizationTier t, List<Entitlement> includes) {
   string adding = "";
 
   action Entitle() {

@@ -40,11 +40,11 @@ principal Gil => Person.Single(p => p.Email == "gil@globex.com");
 void an_organisation_is_entitled_to_its_own_contract_first_then_its_tiers() {
   runas (Sam) {
     var acme = Company.Single(c => c.Name == "Acme");
-    var all = EntitlementsOf(acme);
+    var all = acme.CurrentEntitlements();
     Assert.Equal(2, all.Count);
     Assert.Equal("Named engineer", all[0].Name);
     Assert.Equal("Phone support", all[1].Name);
-    Assert.Equal("Standard", DefaultTier()!.Name);
+    Assert.Equal("Standard", OrganizationTier.DefaultTier()!.Name);
   }
 }
 
@@ -66,14 +66,14 @@ void the_account_team_has_one_owner_and_a_backup_and_the_companys_people_see_who
     var acme = Company.Single(c => c.Name == "Acme");
     var sam = Person.Single(p => p.Email == "sam@supplier.test");
     var kim = Person.Single(p => p.Email == "kim@supplier.test");
-    SetAccountOwner(acme, sam);
-    AddToAccountTeam(acme, kim, AccountTeamRole.Backup);
+    acme.SetAccountOwner(sam);
+    acme.PutOnAccountTeam(kim, AccountTeamRole.Backup);
     UnitOfWork.Commit();
-    SetAccountOwner(acme, kim);
+    acme.SetAccountOwner(kim);
     UnitOfWork.Commit();
-    Assert.Equal("kim@supplier.test", AccountOwnerOf(acme)!.Email);
+    Assert.Equal("kim@supplier.test", acme.AccountOwner()!.Email);
     Assert.Equal(1, AccountTeamMember.Count(m => m.Organization == acme && m.Role == AccountTeamRole.Owner));
-    Assert.Equal(2, AccountTeamOf(acme).Count);
+    Assert.Equal(2, acme.AccountTeam().Count);
   }
   runas (Ada) { Assert.Equal(2, AccountTeamMember.Count()); }
   runas (Gil) { Assert.Equal(0, AccountTeamMember.Count()); }
@@ -103,11 +103,11 @@ void a_companys_own_people_never_set_its_tier_its_team_or_who_is_a_vip() {
   }
   runas (Bea) {
     var acme = Company.Single(c => c.Name == "Acme");
-    Assert.Denied(() => { AddToAccountTeam(acme, Bea, AccountTeamRole.Owner); UnitOfWork.Commit(); });
+    Assert.Denied(() => { acme.PutOnAccountTeam(Bea, AccountTeamRole.Owner); UnitOfWork.Commit(); });
   }
   runas (Sam) {
-    Assert.True(IsVipPerson(Bea));
-    Assert.False(IsVipPerson(Ada));
+    Assert.True(VipMembership.IsVip(Bea));
+    Assert.False(VipMembership.IsVip(Ada));
   }
 }
 
@@ -116,20 +116,20 @@ void a_vip_is_one_at_an_organisation_and_stops_being_one_when_they_leave_it() {
   runas (Sam) {
     var globex = Company.Single(c => c.Name == "Globex");
     var gil = Person.Single(p => p.Email == "gil@globex.com");
-    MarkVip(globex, gil);
-    MarkVip(globex, gil);
+    globex.MarkVip(gil);
+    globex.MarkVip(gil);
     UnitOfWork.Commit();
     Assert.Equal(1, VipMembership.Count(v => v.Membership.Member == gil));
-    Assert.True(IsVipPerson(gil));
+    Assert.True(VipMembership.IsVip(gil));
     // Suspended by the directory: the membership is kept, and holds nothing — no VIP either.
     Membership.Single(m => m.Member == gil).IsActive = false;
     UnitOfWork.Commit();
-    Assert.False(IsVipPerson(gil));
+    Assert.False(VipMembership.IsVip(gil));
     Membership.Single(m => m.Member == gil).IsActive = true;
     UnitOfWork.Commit();
-    UnmarkVip(globex, gil);
+    globex.UnmarkVip(gil);
     UnitOfWork.Commit();
-    Assert.False(IsVipPerson(gil));
+    Assert.False(VipMembership.IsVip(gil));
     // …and stays a member.
     Assert.True(Membership.Any(m => m.Member == gil && m.Organization == globex && m.IsActive));
   }
@@ -142,11 +142,11 @@ void a_vip_is_one_at_an_organisation_and_stops_being_one_when_they_leave_it() {
 void the_tier_an_organisation_is_on_is_its_own_or_the_default() {
   runas (Sam) {
     var acme = Company.Single(c => c.Name == "Acme");
-    Assert.Equal("Premium", TierOfAccount(acme)!.Name);
+    Assert.Equal("Premium", OrganizationTier.OfAccount(acme)!.Name);
     var initech = new Company { Name = "Initech" };
     UnitOfWork.Commit();
-    Assert.Equal("Standard", TierOfAccount(initech)!.Name);
-    Assert.Equal("Standard", TierOfAccount(null)!.Name);
+    Assert.Equal("Standard", OrganizationTier.OfAccount(initech)!.Name);
+    Assert.Equal("Standard", OrganizationTier.OfAccount(null)!.Name);
   }
 }
 

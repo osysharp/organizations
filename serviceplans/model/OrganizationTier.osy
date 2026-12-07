@@ -1,0 +1,28 @@
+namespace Osysharp.Organizations.ServicePlans;
+
+using Osysharp.Identity;
+using Osysharp.Organizations;
+
+/// A level of service — Standard, Premium, Enterprise — as the app names them. Rows the app's organisation managers
+/// define (it is configuration, like a helpdesk's statuses), ordered by `Rank`.
+public entity OrganizationTier {
+  [Required("Name the tier."), Unique("There is already a tier of that name."), MaxLength(80)] string Name;
+  /// Higher is more: a support kit may treat a higher rank as more urgent.
+  int Rank = 0;
+  [MaxLength(300)] string Description = "";
+  /// The tier a new organisation is on when it names none.
+  bool IsDefault = false;
+  security {
+    allow read when IsAuthenticated || IsAuthenticator;
+    allow create, update, delete when ManagesOrganizations;
+  }
+
+  /// The tier a new organisation is on when it names none, or null.
+  public static OrganizationTier? DefaultTier() { return OrganizationTier.FirstOrDefault(t => t.IsDefault); }
+
+  /// The tier `org` is on — its own, else the default; null when there are no tiers.
+  public static OrganizationTier? OfAccount(CustomerAccount? org) {
+    if (org != null && org.Tier != null) { return org.Tier; }
+    return DefaultTier();
+  }
+}
