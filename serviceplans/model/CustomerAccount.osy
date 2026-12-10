@@ -22,7 +22,7 @@ public entity CustomerAccount : Organization {
 
   security {
     allow read when ManagesOrganizations || IsAuthenticator;
-    allow read when IsOrganizationMember where Membership.Any(m => m.Organization.Id == Id && m.Member == user);
+    allow read when Membership.IsOrganizationMember where Membership.Any(m => m.Organization.Id == Id && m.Member == user);
     allow create, update when ManagesOrganizations;
     // SECURITY-INVARIANT(organizations-service-is-the-apps-to-assign): the level of service an organisation is on is the
     // app's organisation managers' to set — never its own people's, whatever the app lets them edit about it.
@@ -76,7 +76,7 @@ public entity CustomerAccount : Organization {
 
   /// Make `person` a VIP at `org`, making them a member first when they are not. Already one: unchanged.
   public VipMembership MarkVip(Principal person) {
-    var m = Join(this, person);
+    var m = this.Admit(person);
     var held = VipMembership.FirstOrDefault(v => v.Membership == m);
     if (held != null) { return held; }
     return new VipMembership { Membership = m };

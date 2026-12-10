@@ -30,10 +30,10 @@ entity Company : CustomerAccount {
   [MaxLength(40)] string AccountNumber = "";
   security {
     allow read when IsStaff || IsAuthenticator;
-    allow read when IsOrganizationMember where IsMemberOf(this);
+    allow read when Membership.IsOrganizationMember where IsMemberOf(this);
     allow create, update when IsStaff;
     // A company's buyer keeps its details up to date — but never its tier (the kit's floor).
-    allow update when IsOrganizationMember where HoldsRoleIn(this, PortalRole.Buyer);
+    allow update when Membership.IsOrganizationMember where HoldsRoleIn(this, PortalRole.Buyer);
   }
 }
 
@@ -43,7 +43,7 @@ entity SupportEntitlement : Entitlement {
   TimeSpan FirstReplyWithin = TimeSpan.FromHours(8);
   security {
     allow read, create, update when IsStaff;
-    allow read when IsOrganizationMember
+    allow read when Membership.IsOrganizationMember
       where (Organization != null && IsMemberOf(Organization))
          || (Tier != null && Company.Any(c => c.Tier == Tier && IsMemberOf(c)));
   }

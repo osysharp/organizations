@@ -10,7 +10,7 @@ and the mail domains that place a newcomer. Take this kit as well when the organ
 ```osy
 // app.osy
 use Osysharp.Identity@0;
-use Osysharp.Organizations@0;
+use Osysharp.Organizations@1;
 use Osysharp.Organizations.ServicePlans@1;
 ```
 
