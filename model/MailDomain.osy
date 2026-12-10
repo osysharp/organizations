@@ -1,0 +1,23 @@
+namespace Osysharp.Organizations;
+
+/// Mail domains read from an address: the domain an address is on, and whether it is a public mail service's, one that
+/// says nothing about which organisation a person is from.
+public static class MailDomain {
+  /// The domain of an address, lower-case — "Ada@Acme.COM " → "acme.com"; "" for something that is not an address.
+  public static string OfAddress(string email) {
+    var e = email.Trim().ToLower();
+    var at = e.LastIndexOf("@");
+    if (at < 1 || at >= e.Length - 1) { return ""; }
+    return e.Substring(at + 1);
+  }
+
+  /// Is `domain` a public mail service's — one anybody can have an address on? Such a domain says nothing about which
+  /// organisation a person is from, so it is never an organisation's.
+  public static bool IsPublic(string domain) {
+    var d = domain.Trim().ToLower();
+    return d == "gmail.com" || d == "googlemail.com" || d == "outlook.com" || d == "hotmail.com" || d == "live.com"
+      || d == "msn.com" || d == "yahoo.com" || d == "ymail.com" || d == "icloud.com" || d == "me.com" || d == "mac.com"
+      || d == "aol.com" || d == "proton.me" || d == "protonmail.com" || d == "gmx.com" || d == "gmx.net" || d == "mail.com"
+      || d == "zoho.com" || d == "yandex.com" || d == "fastmail.com" || d == "hey.com" || d == "qq.com" || d == "163.com";
+  }
+}

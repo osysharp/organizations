@@ -1,0 +1,20 @@
+namespace Osysharp.Organizations;
+
+/// How the app keeps its organisations — `app.Organizations = new OrganizationsSetup { … }`. Every member has a working
+/// default.
+[AppSetting("Organizations")]
+public class OrganizationsSetup {
+  /// What kind of membership a person joining is given — derive and override when the app derives its own
+  /// (`MembershipKinds`).
+  public MembershipKinds Memberships = new MembershipKinds();
+  /// A role an organisation must never be left without a holder of — its owner role, typically. Taking the last holder
+  /// out of the organisation (`org.TakeOut(…)`) is refused, by name. None: anybody may be taken out.
+  public role? KeepOneOf = null;
+  /// What a holder of `KeepOneOf` is called in a sentence — "owner": "Ada is the last owner of Acme".
+  public string KeepOneOfCalled = "";
+  /// What the app does when a person is taken out of an organisation — derive and override to end what it hangs on the
+  /// membership (`MembershipEvents`).
+  public MembershipEvents Events = new MembershipEvents();
+  /// The mail a person taken out of an organisation is sent — derive and override to write your own (`MembershipMails`).
+  public MembershipMails Mails = new MembershipMails();
+}

@@ -1,0 +1,27 @@
+namespace Osysharp.Organizations;
+
+using Osysharp.Identity;
+
+/// A mail domain an organisation's people write from — `acme.com`. A person whose address on it is PROVEN joins the
+/// organisation when they next sign in (`Membership.JoinByDomain`), holding `JoinRole` there when it is set.
+///
+/// SECURITY-INVARIANT(organizations-a-domain-is-the-apps-to-assign): which domain belongs to which organisation is said by
+/// the app's organisation managers alone — never by an organisation's own people, whatever the app grants them (this
+/// entity is not `Extensible`) — so nobody can claim `gmail.com`, or a rival's domain, and collect its people. One domain
+/// belongs to one organisation, and a public mail service's domain is refused (`org.ClaimDomain(…)`). Guarded by
+/// tests/domains.test.osy.
+public entity OrganizationDomain {
+  [Required] Organization Organization;
+  /// The domain, lower-case, without the `@` — `acme.com`.
+  [Required, Unique("Another organisation already has that domain."), MaxLength(253)] string Domain;
+  /// Whether a person whose proven address is on it joins on their own. Off: the domain only suggests where a newcomer
+  /// belongs (a suggestion to a person who looks after it).
+  bool JoinsAutomatically = true;
+  /// The role a person who joins by the domain holds in the organisation. None: a member, no more.
+  role? JoinRole;
+
+  security {
+    allow read when ManagesOrganizations || IsAuthenticator;
+    allow create, update, delete when ManagesOrganizations;
+  }
+}

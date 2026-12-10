@@ -1,0 +1,21 @@
+namespace Osysharp.Organizations;
+
+using Osysharp.Identity;
+
+/// The membership a person joining an organisation is given — by `org.Admit(…)`, a mail domain (`Membership.JoinByDomain`), an accepted
+/// invitation (`Osysharp.Invitations`) or the user manager (`Osysharp.UserManagement`). By default the kit's own
+/// `Membership`; an app whose memberships are its OWN subtype — `TeamMember : Membership { … }` — says so, or every row a
+/// kit makes is a plain `Membership` its own queries over `TeamMember` never see:
+///
+///     public class TeamMemberships : MembershipKinds {
+///       public override Membership New(Organization organization, Principal person, MembershipSource source) {
+///         if (organization is Team t) { return new TeamMember { Organization = t, Member = person, Source = source }; }
+///         return base.New(organization, person, source);
+///       }
+///     }
+///     app.Organizations = new OrganizationsSetup { Memberships = new TeamMemberships() };
+public class MembershipKinds {
+  public virtual Membership New(Organization organization, Principal person, MembershipSource source) {
+    return new Membership { Organization = organization, Member = person, Source = source, JoinedAt = DateTime.UtcNow };
+  }
+}

@@ -17,7 +17,7 @@ who belongs to which, the roles they hold **there**, and the mail domains that p
 ```osy
 // app.osy
 use Osysharp.Identity@0;
-use Osysharp.Organizations@0;
+use Osysharp.Organizations@1;
 ```
 
 ```osy
@@ -51,7 +51,7 @@ Put a newcomer in their company by their proven address, at every sign-in:
 
 ```osy
 public class Signins : AccountEvents {
-  public override void SignedIn(User account, DateTime at) { JoinByDomain(account); }
+  public override void SignedIn(User account, DateTime at) { Membership.JoinByDomain(account); }
 }
 ```
 
@@ -80,11 +80,11 @@ that only needs "these people belong to this organisation" takes this kit alone.
 | | |
 |---|---|
 | `IsMemberOf(org)` · `HoldsRoleIn(org, role)` | policies — the caller's membership and roles, for rules |
-| `Join(org, person)` · `Leave(org, person)` | add (or wake a suspended membership) · the bare removal, unrecorded |
-| `RemoveMember(org, person)` | take a person out — or leave, as the caller: recorded (`MembershipRemoval`), their roles and membership gone, the app told (`OrganizationsSetup.Events`), the person mailed; the last holder of `OrganizationsSetup.KeepOneOf` refused by name; their account untouched |
-| `GrantIn(org, person, role)` · `RevokeIn(org, person, role)` · `HoldsIn(person, org, role)` | roles within one organisation |
-| `AddDomain(org, "acme.com", joinRole?)` · `OrganizationByDomain(email)` · `JoinByDomain(person)` | mail domains |
-| `OrganizationsOf(person)` · `DomainOf(email)` · `IsPublicMailDomain(domain)` | |
+| `org.Admit(person)` · `org.Release(person)` | add (or wake a suspended membership) · the bare removal, unrecorded |
+| `org.TakeOut(person)` | take a person out — or leave, as the caller: recorded (`MembershipRemoval`), their roles and membership gone, the app told (`OrganizationsSetup.Events`), the person mailed; the last holder of `OrganizationsSetup.KeepOneOf` refused by name; their account untouched |
+| `org.Grant(person, role)` · `org.Revoke(person, role)` · `MembershipRole.IsHeldBy(person, org, role)` | roles within one organisation |
+| `org.ClaimDomain("acme.com", joinRole?)` · `Organization.ForAddress(email)` · `Membership.JoinByDomain(person)` | mail domains |
+| `Organization.JoinedBy(person)` · `MailDomain.OfAddress(email)` · `MailDomain.IsPublic(domain)` | |
 
 Invitations into an organisation are `Osysharp.Invitations`; the people list that shows and changes memberships is
 `Osysharp.UserManagement`.
@@ -103,7 +103,7 @@ using OrganizationsKitTests;
 [Test(AcmeWithAKeyholder)]
 void a_removal_the_apps_rule_refuses_is_refused_whole_in_the_rules_words() {
   runas (Sam) {
-    var refusal = Assert.Throws<ValidationException>(() => RemoveMember(TheCompany(), Kay));
+    var refusal = Assert.Throws<ValidationException>(() => TheCompany().TakeOut(Kay));
     Assert.Equal("A keyholder hands the keys back at the desk first.", refusal.Message);
   }
   AssertKayIsUntouched();
@@ -146,7 +146,7 @@ void a_manager_takes_a_person_out_and_it_is_recorded_mailed_and_their_access_end
   // Ada reads her company before — so an answer about her is held, and must not outlive the removal.
   runas (Ada) { Assert.Equal(1, Company.Count()); }
   MembershipRemoval? removal = null;
-  runas (Sam) { removal = RemoveMember(Company.Single(c => c.Name == "Acme"), Ada); }
+  runas (Sam) { removal = Company.Single(c => c.Name == "Acme").TakeOut(Ada); }
   Workflow.Settle(removal!);
   runas (Sam) {
     Assert.False(Membership.Any(m => m.Member == Ada));

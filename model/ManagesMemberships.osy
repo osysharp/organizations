@@ -1,0 +1,7 @@
+namespace Osysharp.Organizations;
+
+/// Who puts people in organisations (or wakes a suspended membership) and gives the roles they hold there, besides the
+/// app's `ManagesOrganizations`: nobody, until the app says so — or a kit that uses this one, for its own actor alone
+/// (`policy ManagesMemberships += user == Actor.Of<InvitationRun>();` — an invitation into an organisation). It never
+/// makes, renames or removes an organisation, and never takes anybody out: that is `RemovesMemberships`.
+[Extensible] virtual policy ManagesMemberships => false;

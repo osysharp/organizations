@@ -1,0 +1,99 @@
+namespace Osysharp.Organizations;
+
+using Osysharp.Identity;
+using Osysharp.Workflow;
+using Osysharp.Mail;
+
+/// One person taken out of one organisation — whom, by whom, when, and what kind of membership it ended. Made by the
+/// person doing it (`org.TakeOut(…)`) and applied by its run in the commit that records it: their roles there and their
+/// membership go, the app is told (`OrganizationsSetup.Events`) and the person is mailed (`OrganizationsSetup.Mails`).
+/// Never edited, never deleted: it IS the record of who took whom out.
+///
+/// ⚑ REMOVAL IS NOT ERASURE. Their account, and everything else they belong to, stays — a removal takes them out of ONE
+///   organisation. The membership is deleted rather than suspended: `IsActive` belongs to the identity provider or
+///   directory that made a membership, and a membership one of those made is removed there (`org.RemovalProblem(…)`).
+///
+/// SECURITY-INVARIANT(organizations-a-removal-is-asked-by-its-remover): a person is taken out of an organisation through
+/// the kit only by recording a removal naming the caller as `RemovedBy` — the app's organisation managers
+/// (`ManagesOrganizations`), the person themself (leaving), or whoever else the app grants — and a removal is never
+/// edited or deleted. Its run applies it as the system, so WHO may ask is this entity's `create` rule and nothing else.
+/// Guarded by tests/removal.test.osy.
+[Authority(Extensible)]
+public entity MembershipRemoval {
+  [Required] Organization Organization;
+  [Required] Principal Member;
+  [Required] Principal RemovedBy;
+  /// How they had come to be in it — the membership the removal ended.
+  MembershipSource Source = MembershipSource.Local;
+  DateTime At = DateTime.UtcNow;
+  MembershipRemovalState State;
+  /// Why it was not applied — set only on a refused removal.
+  [MaxLength(500)] string? Refusal;
+
+  security {
+    allow read when ManagesOrganizations || IsAuthenticator;
+    // A person reads what was done to their own place in an organisation.
+    allow read when IsAuthenticated where Member == user;
+    allow create when ManagesOrganizations;
+    // Anybody may leave an organisation they are in.
+    allow create when Membership.IsOrganizationMember where Member == user;
+    // The remover recorded is whoever asked.
+    deny create when IsAuthenticated where RemovedBy != user;
+    deny update Organization, Member, RemovedBy, Source, At, State, Refusal;
+    deny delete;
+  }
+
+  /// The sentence a removal refused by one of the app's own rules records and says, kept to what the record holds.
+  internal static string RuleRefusal(string message) { return message.Length <= 500 ? message : message.Substring(0, 497) + "…"; }
+
+  /// A person's name for a sentence — their display name, else their address.
+  internal static string NameOf(Principal p) { return p.DisplayName != "" ? p.DisplayName : p.Email; }
+
+  /// Take this removal's `Member` out — their roles there, their membership — then tell the app, and mail them. The run's.
+  [SuppressWarning("cost-unbounded-read")]   // one membership's roles
+  internal void Apply() {
+    var m = Membership.FirstOrDefault(x => x.Organization == this.Organization && x.Member == this.Member);
+    if (m != null) {
+      this.Source = m.Source;
+      foreach (var r in MembershipRole.Where(x => x.Membership == m).ToList()) { r.Delete(); }
+      m.Delete();
+    }
+    var setup = App.Setting<OrganizationsSetup>();
+    setup.Events.Removed(this);
+    var mail = setup.Mails.Removed(this);
+    if (mail != null) { OutgoingMail.Send(mail, $"membership-removal-{this.Id}"); }
+  }
+}
+
+workflow MembershipRemovalFlow {
+  Tracks    = MembershipRemoval.State;
+  Autostart = true;
+  Initial   = Requested;
+
+  // Applied in the commit that records it, as the system: who may ask is the removal's own `create` rule, and the rules
+  // every removal obeys are checked here again, because a removal can be recorded without `org.TakeOut(…)`.
+  state Requested {
+    enter {
+      var r = this.Item;
+      var problem = r.Organization.RemovalProblem(r.Member);
+      if (problem != "") {
+        r.Refusal = problem;
+        goto Refused;
+      }
+      // The APP's own rules hold here as on any write (SECURITY-INVARIANT(an-apps-deny-binds-every-kits-code)): a
+      // `deny delete where Role == X` on `MembershipRole` refuses the removal WHOLE — the `try` takes back whatever of
+      // it was already done — and its sentence is this removal's refusal, said to whoever asked (`org.TakeOut(…)`).
+      // Only a rule's refusal is taken so: any other fault is a fault of the run.
+      var refused = "";
+      try { r.Apply(); }
+      catch (Exception e) when (e.Type == "SecurityException") { refused = MembershipRemoval.RuleRefusal(e.Message); }
+      if (refused != "") {
+        r.Refusal = refused;
+        goto Refused;
+      }
+      goto Removed;
+    }
+  }
+  terminal success Removed { }
+  terminal error Refused { Message = "removal refused"; }
+}

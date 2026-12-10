@@ -80,9 +80,9 @@ void no_grant_makes_a_domain_membership_for_an_unproven_address() {
 void a_public_mail_service_is_nobodys_domain() {
   runas (Sam) {
     var globex = Company.Single(c => c.Name == "Globex");
-    Assert.Throws(() => AddDomain(globex, "gmail.com"));
-    Assert.Throws(() => AddDomain(globex, "@Outlook.com"));
-    Assert.Throws(() => AddDomain(globex, "not a domain"));
+    Assert.Throws(() => globex.ClaimDomain("gmail.com"));
+    Assert.Throws(() => globex.ClaimDomain("@Outlook.com"));
+    Assert.Throws(() => globex.ClaimDomain("not a domain"));
   }
 }
 
@@ -90,8 +90,8 @@ void a_public_mail_service_is_nobodys_domain() {
 void one_domain_belongs_to_one_organisation() {
   runas (Sam) {
     var globex = Company.Single(c => c.Name == "Globex");
-    Assert.Throws(() => AddDomain(globex, "ACME.com"));
-    var added = AddDomain(globex, " @Globex.COM ");
+    Assert.Throws(() => globex.ClaimDomain("ACME.com"));
+    var added = globex.ClaimDomain(" @Globex.COM ");
     Assert.Equal("globex.com", added.Domain);
   }
 }
@@ -110,11 +110,11 @@ void a_domain_that_only_suggests_joins_nobody() {
   runas (Sam) { OrganizationDomain.Single(d => d.Domain == "acme.com").JoinsAutomatically = false; }
   runas (AuthBootstrap) { SignInWithCode("ada@acme.com", "2222"); }
   runas (Ada) { Assert.False(Membership.Any(m => m.Member == Ada)); }
-  runas (Sam) { Assert.Equal("Acme", OrganizationByDomain("someone@ACME.com")!.Name); }
+  runas (Sam) { Assert.Equal("Acme", Organization.ForAddress("someone@ACME.com")!.Name); }
 }
 
 // ⛔ A MEMBERSHIP OF THE APP'S OWN KIND COUNTS AT ONCE — and, the direction that matters for security, stops counting at
-//   once. `IsOrganizationMember` reads `Membership` (its subtypes included) and its answer is kept between requests until a
+//   once. `Membership.IsOrganizationMember` reads `Membership` (its subtypes included) and its answer is kept between requests until a
 //   write to what it read retires it (SECURITY-INVARIANT a-cached-answer-dies-with-any-write-it-read). Measured 2026-10-14:
 //   a write of a SUBTYPE row (`CompanyMember`) did not retire it — Tom, asked once before he joined, still read nothing
 //   after (and so a removed member would keep reading). Red until the platform retires a base's kept answers on a

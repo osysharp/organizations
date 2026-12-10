@@ -47,8 +47,8 @@ void a_role_held_at_a_company_is_not_a_role_held_in_the_app() {
     Assert.False(RoleGrant.Any(g => g.Member == Bea && g.Role == PortalRole.Buyer));
   }
   runas (Sam) {
-    Assert.True(HoldsIn(Bea, Company.Single(c => c.Name == "Acme"), PortalRole.Buyer));
-    Assert.False(HoldsIn(Bea, Company.Single(c => c.Name == "Globex"), PortalRole.Buyer));
+    Assert.True(MembershipRole.IsHeldBy(Bea, Company.Single(c => c.Name == "Acme"), PortalRole.Buyer));
+    Assert.False(MembershipRole.IsHeldBy(Bea, Company.Single(c => c.Name == "Globex"), PortalRole.Buyer));
   }
 }
 
@@ -69,14 +69,14 @@ void a_buyer_may_give_a_colleague_a_role_but_never_themself() {
   runas (Bea) {
     var acme = Company.Single(c => c.Name == "Acme");
     var ada = Person.Single(p => p.Email == "ada@acme.com");
-    GrantIn(acme, ada, PortalRole.Viewer);
+    acme.Grant(ada, PortalRole.Viewer);
     UnitOfWork.Commit();
-    Assert.Denied(() => GrantIn(acme, Bea, PortalRole.Viewer));
+    Assert.Denied(() => acme.Grant(Bea, PortalRole.Viewer));
   }
   // Not even the app's own staff hand themselves a role somewhere.
   runas (Sam) {
     var acme = Company.Single(c => c.Name == "Acme");
-    Assert.Denied(() => GrantIn(acme, Sam, PortalRole.Buyer));
+    Assert.Denied(() => acme.Grant(Sam, PortalRole.Buyer));
   }
 }
 
@@ -85,7 +85,7 @@ void the_sign_in_flows_role_is_never_an_organisation_role() {
   runas (Sam) {
     var acme = Company.Single(c => c.Name == "Acme");
     var ada = Person.Single(p => p.Email == "ada@acme.com");
-    Assert.Denied(() => GrantIn(acme, ada, PortalRole.Authenticator));
+    Assert.Denied(() => acme.Grant(ada, PortalRole.Authenticator));
   }
 }
 
@@ -113,14 +113,14 @@ void joining_twice_is_one_membership_and_leaving_takes_the_roles() {
   runas (Sam) {
     var acme = Company.Single(c => c.Name == "Acme");
     var bea = Person.Single(p => p.Email == "bea@acme.com");
-    Join(acme, bea);
+    acme.Admit(bea);
     UnitOfWork.Commit();
     Assert.Equal(1, Membership.Count(m => m.Member == bea));
-    Leave(acme, bea);
+    acme.Release(bea);
     UnitOfWork.Commit();
     Assert.False(Membership.Any(m => m.Member == bea));
     Assert.False(MembershipRole.Any(r => r.Membership.Member == bea));
-    Assert.Equal(0, OrganizationsOf(bea).Count);
+    Assert.Equal(0, Organization.JoinedBy(bea).Count);
   }
 }
 
@@ -133,7 +133,7 @@ void a_membership_is_never_moved_to_another_company_or_person() {
   }
 }
 
-// An app may make its own kind of membership (`OrganizationsSetup.Memberships`): the kit's Join makes one of those, so
+// An app may make its own kind of membership (`OrganizationsSetup.Memberships`): the kit's `org.Admit` makes one of those, so
 // the app reads it as its own.
 [Test(Companies)]
 void a_membership_the_kit_makes_is_the_apps_own_kind() {
@@ -141,8 +141,8 @@ void a_membership_the_kit_makes_is_the_apps_own_kind() {
     var acme = Company.Single(c => c.Name == "Acme");
     var team = new Team { Name = "Support" };
     var gil = Person.Single(p => p.Email == "gil@globex.com");
-    Join(acme, gil);
-    Join(team, gil);
+    acme.Admit(gil);
+    team.Admit(gil);
     UnitOfWork.Commit();
     Assert.Equal(1, CompanyMember.Count(m => m.Member == gil && m.Organization == acme));
     Assert.Equal(0, CompanyMember.Count(m => m.Member == gil && m.Organization == team));

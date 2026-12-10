@@ -29,10 +29,10 @@ entity Company : Organization {
   [MaxLength(40)] string AccountNumber = "";
   security {
     allow read when IsStaff || IsAuthenticator;
-    allow read when IsOrganizationMember where IsMemberOf(this);
+    allow read when Membership.IsOrganizationMember where IsMemberOf(this);
     allow create, update when IsStaff;
     // A company's buyer keeps its details up to date.
-    allow update when IsOrganizationMember where HoldsRoleIn(this, PortalRole.Buyer);
+    allow update when Membership.IsOrganizationMember where HoldsRoleIn(this, PortalRole.Buyer);
   }
 }
 
@@ -47,7 +47,7 @@ entity PurchaseOrder {
   [MaxLength(80)] string Reference;
   security {
     allow read when IsStaff;
-    allow read when IsOrganizationMember where IsMemberOf(Company);
+    allow read when Membership.IsOrganizationMember where IsMemberOf(Company);
     allow create where HoldsRoleIn(Company, PortalRole.Buyer);
   }
 }
@@ -59,7 +59,7 @@ string SignInWithCode(string email, string code) {
   var p = Person.FirstOrDefault(x => x.Email == NormalisedEmail(email));
   if (p == null || !p.IsActive) { Security.VerifyPassword(code); return ""; }
   if (!Security.VerifyPassword(code, p.CodeHash)) { return ""; }
-  JoinByDomain(p);
+  Osysharp.Organizations.Membership.JoinByDomain(p);
   return Security.IssueJwt(p.Id, p.Email);
 }
 
@@ -87,7 +87,7 @@ entity CompanyMember : Membership {
   // flow (the Authenticator) makes one when a proven address joins by its domain.
   security {
     allow read, create, update, delete when IsStaff;
-    allow read when IsOrganizationMember
+    allow read when Membership.IsOrganizationMember
       where Member == user || Membership.Any(m => m.Organization == Organization && m.Member == user);
     allow read when IsAuthenticator;
     allow create when IsAuthenticator where Source == MembershipSource.Domain;

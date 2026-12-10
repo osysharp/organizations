@@ -1,0 +1,5 @@
+namespace Osysharp.Organizations;
+
+/// Does the caller hold `r` within `o`?  `allow update where HoldsRoleIn(Company, AppRole.CustomerAdmin)`.
+policy HoldsRoleIn(Organization o, role r) =>
+  MembershipRole.Any(g => g.Membership.Organization == o && g.Membership.Member == user && g.Membership.IsActive && g.Role == r);

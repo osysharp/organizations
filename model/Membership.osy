@@ -1,0 +1,84 @@
+namespace Osysharp.Organizations;
+
+using Osysharp.Identity;
+
+/// A person's place in an organisation. One per person and organisation.
+///
+/// ⚑ READY FOR AN IDENTITY PROVIDER. `Source` says what made it and `ExternalId` holds the provider's own id for it, so a
+///   single sign-on or a SCIM feed adds, suspends (`IsActive`) and removes ONLY the memberships it made, and leaves the
+///   ones a person made here alone.
+[Unique(Organization, Member, "That person is already in the organisation.")]
+[Authority(Extensible)]
+public entity Membership {
+  [Required] Organization Organization;
+  [Required] Principal Member;
+  MembershipSource Source = MembershipSource.Local;
+  /// The identity provider's or directory's own id for this membership.
+  [MaxLength(255)] string? ExternalId;
+  /// A suspended membership (a directory said `active: false`) is kept but holds nothing: no policy of the kit reads it.
+  bool IsActive = true;
+  DateTime JoinedAt = DateTime.UtcNow;
+
+  /// WHO a member's grants are for: somebody who belongs to an organisation at all — a fact about the caller, so the
+  /// member rules are never asked for an app's staff who belong to none. It holds for every caller those rules' `where`
+  /// admits (each is a membership of the caller's own): `allow read when Membership.IsOrganizationMember where IsMemberOf(this);`.
+  public policy IsOrganizationMember => Membership.Any(m => m.Member == user);
+
+  security {
+    allow read when ManagesOrganizations || IsAuthenticator;
+    // A person sees their own memberships, and who else is in an organisation they are in.
+    allow read when Membership.IsOrganizationMember
+      where Member == user
+         || Membership.Any(m => m.Organization == Organization && m.Member == user);
+    allow create, update, delete when ManagesOrganizations;
+    // A kit's run that puts a person in an organisation or wakes their membership (an invitation's, a manager's recorded
+    // change) — `org.Admit(…)`; one that takes them out (a manager's recorded change) — `org.Release(…)` — is asked apart.
+    allow read, create when ManagesMemberships;
+    allow update IsActive when ManagesMemberships;
+    allow read, delete when RemovesMemberships;
+    // The sign-in flow places a person by their proven address (`Membership.JoinByDomain`), and makes no other membership.
+    allow create when IsAuthenticator where Source == MembershipSource.Domain;
+    // SECURITY-INVARIANT(organizations-domain-joins-only-a-proven-address): a membership made by a mail domain is made
+    // only for a person whose address was PROVEN — a message sent to it was received and acted on. An address typed at
+    // sign-up proves nothing, so without this anybody could sign up as `x@acme.com` and be in Acme, reading what Acme's
+    // people read. A floor: no grant an app writes can make one for an unproven address. Guarded by
+    // tests/domains.test.osy.
+    deny create where Source == MembershipSource.Domain && Member.EmailVerifiedAt == null;
+    // A membership is one person in one organisation; it is never re-pointed at another of either.
+    deny update Member;
+    deny update Organization;
+  }
+
+  /// Put `person` in the organisation whose domain their address is on — when that address is PROVEN, the domain lets
+  /// people join on their own, and the organisation is active — holding the domain's `JoinRole` there. Answers the
+  /// membership, or null when nothing applied. Meant to run as the sign-in flow, from the app's `AccountEvents.SignedIn`:
+  ///
+  ///     public class DeskSignIns : AccountEvents {
+  ///       public override void SignedIn(User account, DateTime at) { Membership.JoinByDomain(account); }
+  ///     }
+  ///
+  /// An address that is not proven joins nothing — its owner joins when they prove it and sign in again.
+  /// (SECURITY-INVARIANT(organizations-domain-joins-only-a-proven-address), held by `Membership`'s floor as well.)
+  public static Membership? JoinByDomain(Principal person) {
+    if (person.EmailVerifiedAt == null) { return null; }
+    var d = MailDomain.OfAddress(person.Email);
+    if (d == "") { return null; }
+    var domain = OrganizationDomain.FirstOrDefault(x => x.Domain == d);
+    if (domain == null || !domain.JoinsAutomatically) { return null; }
+    if (domain.Organization == null) {
+      // ⚠ The domain names an organisation the sign-in flow cannot read — an app's subtype (`Company : Organization`)
+      //   states its own grants, and a grant on the base does not reach it. Said, rather than joining nobody silently.
+      Log.Warning("Membership.JoinByDomain: {Domain} belongs to an organisation the sign-in flow cannot read — add `allow read when IsAuthenticator;` to its type", d);
+      return null;
+    }
+    if (!domain.Organization.IsActive) { return null; }
+    var org = domain.Organization;
+    var existing = Membership.FirstOrDefault(m => m.Organization == org && m.Member == person);
+    if (existing != null) { return existing; }
+    // A person taken out of it (or who left) does not walk back in by their address — an invitation brings them back.
+    if (MembershipRemoval.Any(r => r.Organization == org && r.Member == person && r.State == MembershipRemovalState.Removed)) { return null; }
+    var made = org.NewMembership(person, MembershipSource.Domain);
+    if (domain.JoinRole != null) { new MembershipRole { Membership = made, Role = domain.JoinRole.Value }; }
+    return made;
+  }
+}

@@ -1,0 +1,16 @@
+namespace Osysharp.Organizations;
+
+/// How a person came to be in an organisation — kept on the membership, so whoever keeps memberships in step (an
+/// identity provider's sign-in, a SCIM feed) only ever changes the ones it made.
+public enum MembershipSource {
+  /// Added in the app, by a person.
+  [Label("Added here")] Local,
+  /// Joined because their PROVEN address is on one of the organisation's mail domains.
+  [Label("Mail domain")] Domain,
+  /// Accepted an invitation into it.
+  [Label("Invitation")] Invitation,
+  /// Made by the organisation's identity provider at a single sign-on.
+  [Label("Single sign-on")] Idp,
+  /// Provisioned by the organisation's directory over SCIM.
+  [Label("Directory (SCIM)")] Scim,
+}

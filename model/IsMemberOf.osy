@@ -1,0 +1,4 @@
+namespace Osysharp.Organizations;
+
+/// Is the caller an active member of `o`?  `allow read where IsMemberOf(Company)`.
+policy IsMemberOf(Organization o) => Membership.Any(m => m.Organization == o && m.Member == user && m.IsActive);

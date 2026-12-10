@@ -35,7 +35,7 @@ void a_manager_takes_a_person_out_and_it_is_recorded_mailed_and_their_access_end
   // Ada reads her company before — so an answer about her is held, and must not outlive the removal.
   runas (Ada) { Assert.Equal(1, Company.Count()); }
   MembershipRemoval? removal = null;
-  runas (Sam) { removal = RemoveMember(Company.Single(c => c.Name == "Acme"), Ada); }
+  runas (Sam) { removal = Company.Single(c => c.Name == "Acme").TakeOut(Ada); }
   Workflow.Settle(removal!);
   runas (Sam) {
     Assert.False(Membership.Any(m => m.Member == Ada));
@@ -64,7 +64,7 @@ void a_manager_takes_a_person_out_and_it_is_recorded_mailed_and_their_access_end
 [Test(Acme)]
 void a_person_leaves_by_themself_and_is_not_mailed() {
   MembershipRemoval? removal = null;
-  runas (Ada) { removal = RemoveMember(Company.Single(c => c.Name == "Acme"), Ada); }
+  runas (Ada) { removal = Company.Single(c => c.Name == "Acme").TakeOut(Ada); }
   Workflow.Settle(removal!);
   runas (Ada) { Assert.Equal(0, Company.Count()); }
   runas (Sam) { Assert.Equal("ada@acme.com", MembershipRemoval.Single(x => x.Member == Ada).RemovedBy.Email); }
@@ -86,19 +86,19 @@ void a_member_cannot_take_somebody_else_out() {
 void the_last_buyer_is_kept_and_refused_by_name() {
   runas (Sam) {
     var acme = Company.Single(c => c.Name == "Acme");
-    var e = Assert.Throws<ValidationException>(() => RemoveMember(acme, Bea));
+    var e = Assert.Throws<ValidationException>(() => acme.TakeOut(Bea));
     Assert.Equal("Bea is the last buyer of Acme — make someone else its buyer first.", e.Message);
   }
   runas (Bea) {
-    Assert.Throws<ValidationException>(() => RemoveMember(Company.Single(c => c.Name == "Acme"), Bea));
+    Assert.Throws<ValidationException>(() => Company.Single(c => c.Name == "Acme").TakeOut(Bea));
   }
   // With a second buyer, she may go.
   MembershipRemoval? removal = null;
   runas (Sam) {
     var acme = Company.Single(c => c.Name == "Acme");
-    GrantIn(acme, Ada, PortalRole.Buyer);
+    acme.Grant(Ada, PortalRole.Buyer);
     UnitOfWork.Commit();
-    removal = RemoveMember(acme, Bea);
+    removal = acme.TakeOut(Bea);
   }
   Workflow.Settle(removal!);
   runas (Sam) {
@@ -110,7 +110,7 @@ void the_last_buyer_is_kept_and_refused_by_name() {
 [Test(Acme)]
 void a_membership_the_directory_made_is_removed_there() {
   runas (Sam) {
-    var e = Assert.Throws<ValidationException>(() => RemoveMember(Company.Single(c => c.Name == "Acme"), Ivo));
+    var e = Assert.Throws<ValidationException>(() => Company.Single(c => c.Name == "Acme").TakeOut(Ivo));
     Assert.True(e.Message.Contains("remove them there"));
     Assert.True(Membership.Any(m => m.Member == Ivo));
   }
@@ -119,12 +119,12 @@ void a_membership_the_directory_made_is_removed_there() {
 [Test(Acme)]
 void a_person_taken_out_does_not_walk_back_in_by_their_address() {
   MembershipRemoval? removal = null;
-  runas (Sam) { removal = RemoveMember(Company.Single(c => c.Name == "Acme"), Ada); }
+  runas (Sam) { removal = Company.Single(c => c.Name == "Acme").TakeOut(Ada); }
   Workflow.Settle(removal!);
   runas (AuthBootstrap) { SignInWithCode("ada@acme.com", "2222"); }
   runas (Ada) { Assert.Equal(0, Company.Count()); }
   // …but brought back on purpose, she is in again.
-  runas (Sam) { Join(Company.Single(c => c.Name == "Acme"), Ada); }
+  runas (Sam) { Company.Single(c => c.Name == "Acme").Admit(Ada); }
   UnitOfWork.Commit();
   runas (Ada) { Assert.Equal(1, Company.Count()); }
 }

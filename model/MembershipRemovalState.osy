@@ -1,0 +1,9 @@
+namespace Osysharp.Organizations;
+
+// ⚠ Appended, never inserted: an enum is stored by position.
+/// Where a removal stands — moved by its run alone.
+public enum MembershipRemovalState {
+  [Label("Asked")] Requested,
+  [Label("Removed")] Removed,
+  [Label("Refused")] Refused,
+}

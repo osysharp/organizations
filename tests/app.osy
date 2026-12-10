@@ -6,5 +6,5 @@ app OrganizationsKitTests {
   use Osysharp.Identity@0;
   use Osysharp.Mail@1;
   use Osysharp.Workflow;
-  use Osysharp.Organizations@0;
+  use Osysharp.Organizations@1;
 }

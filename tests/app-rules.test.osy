@@ -53,7 +53,7 @@ void AssertTheRemovalIsRecordedRefused() {
 [Test(AcmeWithAKeyholder)]
 void a_removal_the_apps_rule_refuses_is_refused_whole_in_the_rules_words() {
   runas (Sam) {
-    var refusal = Assert.Throws<ValidationException>(() => RemoveMember(TheCompany(), Kay));
+    var refusal = Assert.Throws<ValidationException>(() => TheCompany().TakeOut(Kay));
     Assert.Equal("A keyholder hands the keys back at the desk first.", refusal.Message);
   }
   AssertKayIsUntouched();
@@ -63,7 +63,7 @@ void a_removal_the_apps_rule_refuses_is_refused_whole_in_the_rules_words() {
 [Test(AcmeWithAKeyholder)]
 void leaving_is_refused_whole_too() {
   runas (Kay) {
-    var refusal = Assert.Throws<ValidationException>(() => RemoveMember(TheCompany(), Kay));
+    var refusal = Assert.Throws<ValidationException>(() => TheCompany().TakeOut(Kay));
     Assert.Equal("A keyholder hands the keys back at the desk first.", refusal.Message);
   }
   AssertKayIsUntouched();
@@ -73,9 +73,9 @@ void leaving_is_refused_whole_too() {
 [Test(AcmeWithAKeyholder)]
 void the_bare_steps_are_refused_in_the_rules_words() {
   runas (Sam) {
-    var revoke = Assert.Throws(() => RevokeIn(TheCompany(), Kay, PortalRole.Keyholder));
+    var revoke = Assert.Throws(() => TheCompany().Revoke(Kay, PortalRole.Keyholder));
     Assert.Contains("A keyholder hands the keys back at the desk first.", revoke.Message);
-    var leave = Assert.Throws(() => Leave(TheCompany(), Kay));
+    var leave = Assert.Throws(() => TheCompany().Release(Kay));
     Assert.Contains("A keyholder hands the keys back at the desk first.", leave.Message);
   }
   AssertKayIsUntouched();
@@ -85,7 +85,7 @@ void the_bare_steps_are_refused_in_the_rules_words() {
 // The control: a role no rule names goes, and so does its holder.
 [Test(AcmeWithAKeyholder)]
 void a_role_no_rule_names_is_taken_as_before() {
-  runas (Sam) { RevokeIn(TheCompany(), Kay, PortalRole.Viewer); }
+  runas (Sam) { TheCompany().Revoke(Kay, PortalRole.Viewer); }
   runas (Sam) { Assert.Equal(1, MembershipRole.Count(r => r.Membership.Member == Kay)); }
 }
 
@@ -93,7 +93,7 @@ void a_role_no_rule_names_is_taken_as_before() {
 // the run: it is never recorded as "refused", and its text is never said as a reason.
 [Test(AcmeWithAKeyholder)]
 void a_fault_in_the_removal_is_not_recorded_as_a_refusal() {
-  runas (Sam) { RemoveMember(TheCompany(), Person.Single(p => p.Email == "bo@acme.com")); }
+  runas (Sam) { TheCompany().TakeOut(Person.Single(p => p.Email == "bo@acme.com")); }
   runas (Sam) {
     var brittle = Person.Single(p => p.Email == "bo@acme.com");
     var r = MembershipRemoval.Single(x => x.Member == brittle);

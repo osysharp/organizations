@@ -1,0 +1,15 @@
+namespace Osysharp.Organizations;
+
+/// What the app does when a person is taken out of an organisation. Called by the removal's run — as the system, in the
+/// write that takes them out, so what it ends ends with the membership or not at all. Derive, override and name it in
+/// `app.Organizations` (`Events = new MyEvents()`):
+///
+///     public class DeskMemberships : MembershipEvents {
+///       public override void Removed(MembershipRemoval removal) {
+///         foreach (var s in Seat.Where(x => x.Company == removal.Organization && x.Holder == removal.Member).ToList()) { s.Delete(); }
+///       }
+///     }
+public class MembershipEvents {
+  /// `removal.Member` is out of `removal.Organization` — their membership and their roles there are already gone.
+  public virtual void Removed(MembershipRemoval removal) { }
+}

@@ -1,0 +1,259 @@
+# restructure.plan — Osysharp.Organizations
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins";
+#   a narrower member: add `private <Name>` or `internal <Name>` under "pins" (the tool never narrows by itself).
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 36 declarations: 18 given a home (9 as instance members, 1 beside their type), 2 tied, 0 with no home, 16 stay.
+# names: 13 renamed, 0 need a name, 4 keep theirs.
+
+## dependents — 43 projects use the package: read for what they name, rewritten by --apply, checked and tested with it
+../../Apps/harbour                      app
+../../admin                             app
+../../demo/settings-area                app
+../../demo/wf-signup-invite             app
+../agents-human-requests/tests          app
+../agents-management/tests              app
+../assignments-allocations/tests        app
+../assignments-work-queues/tests        app
+../human-requests-processes/tests       app
+../human-requests/tests                 app
+../invitations                          package
+../invitations/tests                    app
+../organizations-service-plans          package
+../organizations-service-plans/tests    app
+../privacy-agents-human-requests/tests  app
+../privacy-agents/tests                 app
+../privacy-assignments/tests            app
+../privacy-class-bookings/tests         app
+../privacy-conversations/tests          app
+../privacy-guardianship/tests           app
+../privacy-human-requests/tests         app
+../privacy-incident-reports/tests       app
+../privacy-knowledge-base/tests         app
+../privacy-llm/tests                    app
+../privacy-mail-receiving/tests         app
+../privacy-memberships/tests            app
+../privacy-notifications/tests          app
+../privacy-offer-sales/tests            app
+../privacy-prepaid-credits/tests        app
+../privacy-qualifications/tests         app
+../privacy-satisfaction-surveys/tests   app
+../privacy-shift-scheduling/tests       app
+../privacy-sms/tests                    app
+../privacy-user-accounts/tests          app
+../privacy-work-repositories/tests      app
+../privacy/tests                        app
+../user-management                      package
+../user-management/tests                app
+../work-queues                          package
+../work-queues-notifications/tests      app
+../work-queues-reports                  package
+../work-queues-reports/tests            app
+../work-queues/tests                    app
+
+## docs — 19 pages read, 82 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/agent/assignment-requests.md
+../../Docs/reference/agent/guide-approvals.md
+../../Docs/reference/agent/guide-work-end-to-end.md
+../../Docs/reference/agent/human-requests.md
+../../Docs/reference/agent/management.md
+../../Docs/reference/agent/requests.md
+../../Docs/reference/security/except-via.md
+../../Docs/reference/security/inbox-kit.md
+../../Docs/reference/security/invitations-kit.md
+../../Docs/reference/security/organizations-accounts-kit.md
+../../Docs/reference/security/organizations-kit.md
+../../Docs/reference/security/people-kit.md
+../../Docs/reference/security/roles-held-in.md
+../../Docs/reference/ui/inbox-kit.md
+../../Docs/reference/workflow/inbox-kit.md
+../../Docs/reference/workflow/inbox-notifications-kit.md
+../../Docs/reference/workflow/lifecycle-from-a-kit.md
+../../Docs/reference/workflow/process-requests.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/assignment-requests.md:38
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/human-requests.md:42
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/human-requests.md:48
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/human-requests.md:64
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/human-requests.md:69
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/human-requests.md:74
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/management.md:29
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/management.md:41
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/management.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/management.md:55
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/management.md:62
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/requests.md:46
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/requests.md:49
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/requests.md:60
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/except-via.md:40
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/except-via.md:184
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/except-via.md:288
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/invitations-kit.md:35
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/invitations-kit.md:56
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/organizations-accounts-kit.md:37
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/organizations-accounts-kit.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/organizations-kit.md:49
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/people-kit.md:49
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/people-kit.md:261
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/people-kit.md:293
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/people-kit.md:408
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/roles-held-in.md:102
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/inbox-kit.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/inbox-kit.md:183
+# left untouched, does not parse as Osy#: ../../Docs/reference/workflow/inbox-kit.md:65
+# left untouched, does not parse as Osy#: ../../Docs/reference/workflow/inbox-kit.md:72
+# left untouched, does not parse as Osy#: ../../Docs/reference/workflow/inbox-kit.md:79
+# left untouched, does not parse as Osy#: ../../Docs/reference/workflow/inbox-kit.md:86
+# left untouched, does not parse as Osy#: ../../Docs/reference/workflow/inbox-kit.md:89
+# left untouched, does not parse as Osy#: ../../Docs/reference/workflow/inbox-kit.md:92
+# left untouched, does not parse as Osy#: ../../Docs/reference/workflow/inbox-notifications-kit.md:39
+# left untouched, does not parse as Osy#: ../../Docs/reference/workflow/process-requests.md:24
+# left untouched, does not parse as Osy#: ../../Docs/reference/workflow/process-requests.md:27
+# left untouched, does not parse as Osy#: ../../Docs/reference/workflow/process-requests.md:48
+# left untouched, does not parse as Osy#: ../../Docs/reference/workflow/process-requests.md:54
+# left untouched, does not parse as Osy#: README.md:18
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Apps/harbour/locales/ar.Osysharp.Automations.osy:184: Join
+# ../../Apps/harbour/locales/ar.Osysharp.Automations.osy:336: Join
+# ../../Apps/harbour/locales/ar.Osysharp.Composer.osy:446: Join
+# ../../Apps/harbour/locales/ar.Osysharp.Composer.osy:479: Join
+# ../../Apps/harbour/locales/ar.Osysharp.Conversations.osy:1206: Join
+# ../../Apps/harbour/locales/ar.Osysharp.Conversations.osy:971: Join
+# ../../Apps/harbour/locales/ar.Osysharp.CustomFields.osy:227: Join
+# ../../Apps/harbour/locales/ar.Osysharp.Inbox.osy:2081: Join
+# ../../Apps/harbour/locales/ar.Osysharp.Inbox.osy:87: Join
+# ../../Apps/harbour/locales/ar.Osysharp.Knowledge.osy:329: Join
+# ../../Apps/harbour/locales/ar.Osysharp.Organizations.osy:12: AddDomain
+# ../../Apps/harbour/locales/ar.Osysharp.Organizations.osy:15: AddDomain
+# ../../Apps/harbour/locales/ar.Osysharp.Organizations.osy:7: AddDomain
+# ../../Apps/harbour/locales/ar.Osysharp.Organizations.osy:8: AddDomain
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1028: Join
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:84: Join
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:985: Join
+# ../../Apps/harbour/locales/ar.Osysharp.Webhooks.osy:34: Join
+# ../../Apps/harbour/locales/ar.osy:1106: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Automations.osy:184: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Automations.osy:336: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Composer.osy:446: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Composer.osy:479: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Conversations.osy:1206: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Conversations.osy:971: Join
+# ../../Apps/harbour/locales/sv.Osysharp.CustomFields.osy:227: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Inbox.osy:2081: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Inbox.osy:87: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Knowledge.osy:329: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Organizations.osy:12: AddDomain
+# ../../Apps/harbour/locales/sv.Osysharp.Organizations.osy:15: AddDomain
+# ../../Apps/harbour/locales/sv.Osysharp.Organizations.osy:7: AddDomain
+# ../../Apps/harbour/locales/sv.Osysharp.Organizations.osy:8: AddDomain
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1028: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:84: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:985: Join
+# ../../Apps/harbour/locales/sv.Osysharp.Webhooks.osy:34: Join
+# ../../Apps/harbour/locales/sv.osy:1106: Join
+# ../../Docs/reference/security/organizations-kit.md:13: JoinByDomain
+# ../../Docs/reference/security/organizations-kit.md:14: RemoveMember
+# ../../admin/model/infra/zone-inventory.osy:1240: Join
+# model/Organizations.osy:412: JoinByDomain
+# tests/roles.test.osy:136: Join
+
+## homes — name, kind, home, as; why; how many references name it
+AddDomain               function  -> Organization        instance (org)      # first parameter · 5 references in 1 file
+ApplyRemoval            function  -> MembershipRemoval   instance (removal)  # first parameter · 1 reference in 1 file
+DomainOf                function  -> MailDomain          static              # pinned · 2 references in 1 file
+GrantIn                 function  -> Organization        instance (org)      # first parameter · 10 references in 6 files
+HoldsIn                 function  -> MembershipRole      static              # pinned · 7 references in 4 files
+IsPublicMailDomain      function  -> MailDomain          static              # pinned · 3 references in 2 files
+Join                    function  -> Organization        instance (org)      # first parameter · 9 references in 7 files
+JoinByDomain            function  -> Membership          static              # returns its type · 2 references in 2 files
+LeaveBare               function  -> Organization        instance (org)      # first parameter · 3 references in 3 files
+NewMembership           function  -> Organization        instance (org)      # first parameter · 2 references in 1 file
+OrganizationByDomain    function  -> Organization        static              # returns its type · 2 references in 2 files
+OrganizationsOf         function  -> Organization        static              # returns its type · 1 reference in 1 file
+PersonNameOf            function  -> MembershipRemoval   static              # pinned · 5 references in 1 file
+RemovalProblem          function  -> Organization        instance (org)      # first parameter · 1 reference in 1 file
+RemoveMember            function  -> Organization        instance (org)      # first parameter · 16 references in 5 files
+RevokeIn                function  -> Organization        instance (org)      # first parameter · 4 references in 3 files
+RuleRefusal             function  -> MembershipRemoval   static              # its users · 1 reference in 1 file
+
+## beside — a workflow stays its own type, in its tracked entity's file
+MembershipRemovalFlow   workflow  -> MembershipRemoval   # it tracks MembershipRemoval; a workflow stays its own type
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+MembershipSource        enum      -> model/MembershipSource.osy # from model/Organizations.osy
+Organization            entity    -> model/Organization.osy   # from model/Organizations.osy
+OrganizationDomain      entity    -> model/OrganizationDomain.osy # from model/Organizations.osy
+Membership              entity    -> model/Membership.osy     # from model/Organizations.osy
+MembershipRole          entity    -> model/MembershipRole.osy # from model/Organizations.osy
+OrganizationsSetup      class     -> model/OrganizationsSetup.osy # from model/Organizations.osy
+MembershipEvents        class     -> model/MembershipEvents.osy # from model/Organizations.osy
+MembershipMails         class     -> model/MembershipMails.osy # from model/Organizations.osy
+MembershipKinds         class     -> model/MembershipKinds.osy # from model/Organizations.osy
+MembershipRemovalState  enum      -> model/MembershipRemovalState.osy # from model/Organizations.osy
+
+## stays
+IsOrganizationMember    policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+MailDomain              class     # a class with behaviour stays its own type
+ManagesMemberships      policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+ManagesOrganizations    policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+Membership              entity    # a type of its own
+MembershipEvents        class     # a class with behaviour stays its own type
+MembershipKinds         class     # a class with behaviour stays its own type
+MembershipMails         class     # a class with behaviour stays its own type
+MembershipRemoval       entity    # a type of its own
+MembershipRemovalState  enum      # an enum keeps its name and place (it may type a stored field)
+MembershipRole          entity    # a type of its own
+MembershipSource        enum      # an enum keeps its name and place (it may type a stored field)
+Organization            entity    # a type of its own
+OrganizationDomain      entity    # a type of its own
+OrganizationsSetup      class     # its full name is a stored key — `Osysharp.Organizations.OrganizationsSetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+RemovesMemberships      policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+
+## ties — nothing is guessed: each stays where it is until you pin it
+HoldsRoleIn             policy    # tie (names it most): MembershipRole 1, Organization 1
+IsMemberOf              policy    # tie (names it most): Membership 1, Organization 1
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads, a caller passes null or it is [JudgedFor] a parameter, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may (`private <Name>` under "pins")
+ApplyRemoval
+RuleRefusal
+
+## internal components — public, and drawn only by the package's own components: --apply writes `internal component` (a public component is the package's surface; draw it from an app, or name it in the package's docs, to keep it public)
+
+## pins
+pin DomainOf -> MailDomain
+pin HoldsIn -> MembershipRole
+pin IsPublicMailDomain -> MailDomain
+pin PersonNameOf -> MembershipRemoval
+internal ApplyRemoval
+internal NewMembership
+internal PersonNameOf
+internal RuleRefusal
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AddDomain               org.AddDomain                      org.ClaimDomain                    # yours
+ApplyRemoval            removal.ApplyRemoval               removal.Apply                      # yours
+DomainOf                MailDomain.DomainOf                MailDomain.OfAddress               # needs a name: a lone preposition (`Of`); yours
+GrantIn                 org.GrantIn                        org.Grant                          # yours
+HoldsIn                 MembershipRole.HoldsIn             MembershipRole.IsHeldBy            # yours
+IsPublicMailDomain      MailDomain.IsPublic                MailDomain.IsPublic
+Join                    org.Join                           org.Admit                          # needs a name: a query verb of every entity (`Join`); yours
+JoinByDomain            Membership.JoinByDomain            Membership.JoinByDomain
+LeaveBare               org.LeaveBare                      org.Release                        # yours
+NewMembership           org.NewMembership                  org.NewMembership
+OrganizationByDomain    Organization.ByDomain              Organization.ForAddress            # yours
+OrganizationsOf         Organization.OrganizationsOf       Organization.JoinedBy              # needs a name: a lone preposition (`Of`); yours
+PersonNameOf            MembershipRemoval.PersonNameOf     MembershipRemoval.NameOf           # yours
+RemovalProblem          org.RemovalProblem                 org.RemovalProblem
+RemoveMember            org.RemoveMember                   org.TakeOut                        # yours
+RevokeIn                org.RevokeIn                       org.Revoke                         # yours
+RuleRefusal             MembershipRemoval.RuleRefusal      MembershipRemoval.RuleRefusal

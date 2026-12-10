@@ -1,0 +1,20 @@
+namespace Osysharp.Organizations;
+
+using Osysharp.Mail;
+
+/// The mail a person taken out of an organisation is sent. Answer null to send none. By default a person removed by
+/// somebody else is told who removed them, from what, and that their account remains; a person who left is sent nothing.
+public class MembershipMails {
+  public virtual MailMessage? Removed(MembershipRemoval removal) {
+    if (removal.RemovedBy.Id == removal.Member.Id) { return null; }
+    var org = removal.Organization.Name;
+    return new MailMessage {
+      To = [removal.Member.Email],
+      Subject = $"You were removed from {org}",
+      Text = $"{MembershipRemoval.NameOf(removal.RemovedBy)} removed you from {org} on {removal.At.ToString("d MMMM yyyy")}.\n\n"
+        + $"You no longer have access to {org}, or to anything you reached through it. Your account remains: you can still "
+        + "sign in, and anything else you belong to is unchanged.\n\nIf you think this is a mistake, ask somebody who looks "
+        + $"after {org} to invite you again.",
+    };
+  }
+}

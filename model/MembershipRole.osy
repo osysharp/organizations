@@ -1,0 +1,42 @@
+namespace Osysharp.Organizations;
+
+using Osysharp.Identity;
+
+/// A role a person holds WITHIN one organisation — a member of the app's own `[Role]` enum (`role`), held there and
+/// nowhere else. Ask with `HoldsRoleIn(org, AppRole.X)`.
+///
+/// SECURITY-INVARIANT(organizations-a-role-held-in-one-place): an organisation role is a row of its own table, never a
+/// `RoleGrant` — so a policy over the app's roles (`RoleGrant.Any(…)`) can never read a role somebody holds at Acme as
+/// one they hold everywhere; nobody grants themself one (an organisation's own admin included); and `Authenticator`, the
+/// sign-in flow's role, is never one. Floors: no grant an app writes loosens them. Guarded by tests/roles.test.osy.
+[Unique(Membership, Role, "They already hold that role there.")]
+[Authority(Extensible)]
+public entity MembershipRole {
+  [Required] Membership Membership;
+  [Required] role Role;
+
+  security {
+    allow read when ManagesOrganizations || IsAuthenticator;
+    // Each person sees the roles they hold — a page asks before it offers something.
+    allow read when IsAuthenticated where Membership.Member == user;
+    allow create, delete when ManagesOrganizations;
+    // …and the roles held there (`org.Grant(…)`; `org.Revoke(…)` is `RemovesMemberships`').
+    allow read, create when ManagesMemberships;
+    allow read, delete when RemovesMemberships;
+    // The sign-in flow gives a person who joins by a domain the domain's role (`Membership.JoinByDomain`), and nothing else.
+    allow create when IsAuthenticator where Membership.Source == MembershipSource.Domain;
+    // ⚑ `IsAuthenticated`: the floor is about a PERSON giving themself a role. With nobody acting — a workflow body, a
+    //   migration's `run` — there is no "themself", and `Member == user` over no user is unknown, which a deny takes as
+    //   applying: Admin 2.2.0's migration copy of its owners' roles was refused by exactly that (S12).
+    deny create when IsAuthenticated && !IsAuthenticator where Membership.Member == user;
+    deny create where Role == role.Authenticator;
+    // A role row is a fact, made or removed — never edited into another role or onto another person.
+    deny update Membership;
+    deny update Role;
+  }
+
+  /// Does `person` hold `r` within `org`? The question a function asks about somebody else — rules ask `HoldsRoleIn`.
+  public static bool IsHeldBy(Principal person, Organization org, role r) {
+    return MembershipRole.Any(g => g.Membership.Organization == org && g.Membership.Member == person && g.Membership.IsActive && g.Role == r);
+  }
+}

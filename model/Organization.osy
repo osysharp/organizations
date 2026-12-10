@@ -1,0 +1,155 @@
+namespace Osysharp.Organizations;
+
+using Osysharp.Identity;
+
+/// A group people belong to — a customer company, a team of the app's own people, a department. The BASE an app derives
+/// from (`Company : Organization { Plan Plan; }`, `Team : Organization`) or uses as-is.
+///
+/// ⚑ A PLACE FOR WHAT AN ORGANISATION DECIDES, LATER. `Parent` makes a group of companies, or a department of teams, and
+///   it is where an organisation-wide policy will be inherited from (a policy row pointing at an organisation, read up its
+///   chain) — so nothing about a policy needs a column here.
+///
+/// ⚑ THE APP STATES WHAT AN ORGANISATION'S OWN PEOPLE MAY DO, so it is `Extensible`: this block grants what is true in
+///   every app — the app's organisation managers do everything, members see the organisations they are in — and the
+///   app adds the rest. An app's own subtype states its own grants (they are never inherited).
+[Authority(Extensible)]
+public entity Organization {
+  // 255, not 200: an app that rebases its own organizations onto this kit keeps the names it stores (Admin's was 255; a
+  // narrower kit made Admin 3.0.0's deploy a refused narrowing on the GCP beta, 2026-10-14).
+  [Required("Give the organisation a name."), MaxLength(255)] string Name;
+  /// The organisation this one is part of — a company in a group, a team in a department. None for a top-level one.
+  Organization? Parent;
+  /// An organisation that is not active is kept, with its people and its history; it takes no new members.
+  bool IsActive = true;
+  /// The identity provider's or directory's own id for it (a SCIM group's id), for one it provides.
+  [MaxLength(255)] string? ExternalId;
+  IdentitySource Source = IdentitySource.Local;
+
+  security {
+    allow read when ManagesOrganizations || IsAuthenticator;
+    // Its own people see it — their company's name, their team.
+    allow read when Membership.IsOrganizationMember where Membership.Any(m => m.Organization.Id == Id && m.Member == user);
+    // …and whoever puts people in it (`ManagesMemberships`) reads where they are putting them, and changes nothing.
+    allow read when ManagesMemberships;
+    allow create, update when ManagesOrganizations;
+  }
+
+  /// A new membership of the app's own kind (`OrganizationsSetup.Memberships`), checked to be for whom it was asked.
+  internal Membership NewMembership(Principal person, MembershipSource source) {
+    var made = App.Setting<OrganizationsSetup>().Memberships.New(this, person, source);
+    if (made.Member.Id != person.Id || made.Organization.Id != this.Id) {
+      throw new ValidationException("The app's MembershipKinds.New made a membership for another person or organisation — it must use the ones it was given.");
+    }
+    return made;
+  }
+
+  /// Give this organisation the mail domain `domain` ("acme.com", or "@acme.com"); a person who proves an address on it joins it,
+  /// holding `joinRole` there when it is set. Throws the sentence to show for a public mail service's domain, something
+  /// that is not a domain, or a domain another organisation has.
+  public OrganizationDomain ClaimDomain(string domain, role? joinRole = null) {
+    var d = domain.Trim().ToLower();
+    if (d.StartsWith("@")) { d = d.Substring(1); }
+    if (d == "" || !d.Contains(".") || d.Contains("@") || d.Contains(" ") || d.StartsWith(".") || d.EndsWith(".")) {
+      throw new ValidationException("That does not look like a mail domain — write it like acme.com.");
+    }
+    if (MailDomain.IsPublic(d)) {
+      throw new ValidationException($"{d} is a public mail service — anybody can have an address on it, so it cannot say who works for {this.Name}.");
+    }
+    if (OrganizationDomain.Any(x => x.Domain == d)) {
+      throw new ValidationException($"Another organisation already has {d}.");
+    }
+    return new OrganizationDomain { Organization = this, Domain = d, JoinRole = joinRole };
+  }
+
+  /// The organisation whose mail domain `email` is on, or null.
+  public static Organization? ForAddress(string email) {
+    var d = MailDomain.OfAddress(email);
+    if (d == "") { return null; }
+    var match = OrganizationDomain.FirstOrDefault(x => x.Domain == d);
+    return match == null ? null : match.Organization;
+  }
+
+  /// Put `person` in this organisation (or wake a suspended membership); answers the membership. Already a member: unchanged.
+  public Membership Admit(Principal person, MembershipSource source = MembershipSource.Local) {
+    var existing = Membership.FirstOrDefault(m => m.Organization == this && m.Member == person);
+    if (existing != null) {
+      if (!existing.IsActive) { existing.IsActive = true; }
+      return existing;
+    }
+    return this.NewMembership(person, source);
+  }
+
+  /// Take `person` out of this organisation, with every role they held there — the bare step: unrecorded, nobody told. A person taken
+  /// out by somebody, or leaving, goes through `org.TakeOut(…)`, which records it, tells the app and mails them; this is for
+  /// whoever keeps memberships in step with an outside source (an identity provider's sign-in, a SCIM feed).
+  [SuppressWarning("cost-unbounded-read")]   // one membership's roles
+  public void Release(Principal person) {
+    var m = Membership.FirstOrDefault(x => x.Organization == this && x.Member == person);
+    if (m == null) { return; }
+    foreach (var r in MembershipRole.Where(x => x.Membership == m).ToList()) { r.Delete(); }
+    m.Delete();
+  }
+
+  /// Give `person` the role `r` within this organisation, making them a member first when they are not.
+  public MembershipRole Grant(Principal person, role r) {
+    var m = this.Admit(person);
+    var held = MembershipRole.FirstOrDefault(x => x.Membership == m && x.Role == r);
+    if (held != null) { return held; }
+    return new MembershipRole { Membership = m, Role = r };
+  }
+
+  /// Take the role `r` within this organisation from `person`; they stay a member.
+  [SuppressWarning("cost-unbounded-read")]   // one person's grants of one role in one organisation
+  public void Revoke(Principal person, role r) {
+    foreach (var g in MembershipRole.Where(x => x.Membership.Organization == this && x.Membership.Member == person && x.Role == r).ToList()) {
+      g.Delete();
+    }
+  }
+
+  /// The organisations `person` is an active member of, by name.
+  [SuppressWarning("cost-unbounded-read")]   // the organisations one person belongs to
+  public static List<Organization> JoinedBy(Principal person) {
+    return Membership.Where(m => m.Member == person && m.IsActive).Select(m => m.Organization).OrderBy(o => o.Name).ToList();
+  }
+
+  /// "" when `person` may be taken out of this organisation, else the sentence saying why not: they are not in it; their membership
+  /// came from the organisation's identity provider or directory (it is removed THERE — the next sync would put it back);
+  /// or they are its last holder of `OrganizationsSetup.KeepOneOf`.
+  internal string RemovalProblem(Principal person) {
+    var m = Membership.FirstOrDefault(x => x.Organization == this && x.Member == person);
+    if (m == null) { return $"{MembershipRemoval.NameOf(person)} is not in {this.Name}."; }
+    if (m.Source == MembershipSource.Idp || m.Source == MembershipSource.Scim) {
+      return $"{MembershipRemoval.NameOf(person)} is in {this.Name} through its {m.Source.Label} — remove them there, or the next sync puts them back.";
+    }
+    var keep = App.Setting<OrganizationsSetup>().KeepOneOf;
+    if (keep != null && MembershipRole.Any(g => g.Membership.Id == m.Id && g.Role == keep.Value)
+        && !MembershipRole.Any(g => g.Membership.Organization == this && g.Membership.Id != m.Id && g.Membership.IsActive && g.Role == keep.Value)) {
+      var called = App.Setting<OrganizationsSetup>().KeepOneOfCalled;
+      if (called == "") { return $"{MembershipRemoval.NameOf(person)} is the last person holding that role in {this.Name} — give it to someone else first."; }
+      return $"{MembershipRemoval.NameOf(person)} is the last {called} of {this.Name} — make someone else its {called} first.";
+    }
+    return "";
+  }
+
+  /// Take `person` out of this organisation — or leave it, when `person` is the caller. Their roles there and their membership go, the
+  /// app is told (`OrganizationsSetup.Events`, where an app ends the access it hangs on the membership), they are mailed,
+  /// and the removal is recorded (`MembershipRemoval`). Their account stays. Who may do it is the removal's own rule: the
+  /// app's organisation managers, the person themself, and whoever else the app grants. Throws the sentence to show when
+  /// it cannot be done (`org.RemovalProblem(…)` — the last owner, by name; or one of the app's own rules refusing to take a role
+  /// they hold there, in that rule's words — recorded as a refused removal, with nothing of it done), and the refusal
+  /// when the caller may not — asked first: a caller the removal's rule refuses is refused before they hear why the person could
+  /// not be taken out, and a removal refused for its reason is recorded as refused.
+  public MembershipRemoval TakeOut(Principal person) {
+    var me = Session.CurrentUser;
+    if (me == null) { throw new ValidationException("Sign in to take somebody out of an organisation."); }
+    // AUTHORIZE, THEN VALIDATE: the removal is recorded first, so the caller the removal's `create` rule refuses is refused before
+    // they hear why the person could not be taken out (the last owner, by name — `org.RemovalProblem(…)`); the run that applies it
+    // asks `org.RemovalProblem(…)` in that same commit and records the sentence as its refusal, which is thrown below.
+    var made = new MembershipRemoval { Organization = this, Member = person, RemovedBy = me!, At = DateTime.UtcNow };
+    UnitOfWork.Commit();
+    // Its run applied it in that commit — or refused it (one of the app's own rules on a role they hold there), and then
+    // nothing of it was done: the caller reads why.
+    if (made.State == MembershipRemovalState.Refused) { throw new ValidationException(made.Refusal ?? "They were not taken out."); }
+    return made;
+  }
+}

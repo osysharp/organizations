@@ -1,0 +1,7 @@
+namespace Osysharp.Organizations;
+
+/// Who takes people out of organisations and takes away the roles they hold there, besides the app's
+/// `ManagesOrganizations`: nobody, until the app says so — or a kit that uses this one, for its own actor alone
+/// (`policy RemovesMemberships += user == Actor.Of<AccessChanger>();` — a manager's recorded change). It reads and
+/// deletes memberships and the roles held in them, and makes none.
+[Extensible] virtual policy RemovesMemberships => false;
