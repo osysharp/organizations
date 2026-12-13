@@ -16,7 +16,7 @@ public entity MembershipRole {
   [Required] role Role;
 
   security {
-    allow read when ManagesOrganizations || IsAuthenticator;
+    allow read when ManagesOrganizations || RoleGrant.IsAuthenticator;
     // Each person sees the roles they hold — a page asks before it offers something.
     allow read when IsAuthenticated where Membership.Member == user;
     allow create, delete when ManagesOrganizations;
@@ -24,11 +24,11 @@ public entity MembershipRole {
     allow read, create when ManagesMemberships;
     allow read, delete when RemovesMemberships;
     // The sign-in flow gives a person who joins by a domain the domain's role (`Membership.JoinByDomain`), and nothing else.
-    allow create when IsAuthenticator where Membership.Source == MembershipSource.Domain;
+    allow create when RoleGrant.IsAuthenticator where Membership.Source == MembershipSource.Domain;
     // ⚑ `IsAuthenticated`: the floor is about a PERSON giving themself a role. With nobody acting — a workflow body, a
     //   migration's `run` — there is no "themself", and `Member == user` over no user is unknown, which a deny takes as
     //   applying: Admin 2.2.0's migration copy of its owners' roles was refused by exactly that (S12).
-    deny create when IsAuthenticated && !IsAuthenticator where Membership.Member == user;
+    deny create when IsAuthenticated && !RoleGrant.IsAuthenticator where Membership.Member == user;
     deny create where Role == role.Authenticator;
     // A role row is a fact, made or removed — never edited into another role or onto another person.
     deny update Membership;

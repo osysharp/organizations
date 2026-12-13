@@ -21,7 +21,7 @@ public entity OrganizationDomain {
   role? JoinRole;
 
   security {
-    allow read when ManagesOrganizations || IsAuthenticator;
+    allow read when ManagesOrganizations || RoleGrant.IsAuthenticator;
     allow create, update, delete when ManagesOrganizations;
   }
 }

@@ -25,7 +25,7 @@ public entity Membership {
   public policy IsOrganizationMember => Membership.Any(m => m.Member == user);
 
   security {
-    allow read when ManagesOrganizations || IsAuthenticator;
+    allow read when ManagesOrganizations || RoleGrant.IsAuthenticator;
     // A person sees their own memberships, and who else is in an organisation they are in.
     allow read when Membership.IsOrganizationMember
       where Member == user
@@ -37,7 +37,7 @@ public entity Membership {
     allow update IsActive when ManagesMemberships;
     allow read, delete when RemovesMemberships;
     // The sign-in flow places a person by their proven address (`Membership.JoinByDomain`), and makes no other membership.
-    allow create when IsAuthenticator where Source == MembershipSource.Domain;
+    allow create when RoleGrant.IsAuthenticator where Source == MembershipSource.Domain;
     // SECURITY-INVARIANT(organizations-domain-joins-only-a-proven-address): a membership made by a mail domain is made
     // only for a person whose address was PROVEN — a message sent to it was received and acted on. An address typed at
     // sign-up proves nothing, so without this anybody could sign up as `x@acme.com` and be in Acme, reading what Acme's
@@ -68,7 +68,7 @@ public entity Membership {
     if (domain.Organization == null) {
       // ⚠ The domain names an organisation the sign-in flow cannot read — an app's subtype (`Company : Organization`)
       //   states its own grants, and a grant on the base does not reach it. Said, rather than joining nobody silently.
-      Log.Warning("Membership.JoinByDomain: {Domain} belongs to an organisation the sign-in flow cannot read — add `allow read when IsAuthenticator;` to its type", d);
+      Log.Warning("Membership.JoinByDomain: {Domain} belongs to an organisation the sign-in flow cannot read — add `allow read when RoleGrant.IsAuthenticator;` to its type", d);
       return null;
     }
     if (!domain.Organization.IsActive) { return null; }

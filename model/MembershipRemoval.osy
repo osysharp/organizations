@@ -31,7 +31,7 @@ public entity MembershipRemoval {
   [MaxLength(500)] string? Refusal;
 
   security {
-    allow read when ManagesOrganizations || IsAuthenticator;
+    allow read when ManagesOrganizations || RoleGrant.IsAuthenticator;
     // A person reads what was done to their own place in an organisation.
     allow read when IsAuthenticated where Member == user;
     allow create when ManagesOrganizations;

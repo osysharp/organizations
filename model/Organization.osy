@@ -26,7 +26,7 @@ public entity Organization {
   IdentitySource Source = IdentitySource.Local;
 
   security {
-    allow read when ManagesOrganizations || IsAuthenticator;
+    allow read when ManagesOrganizations || RoleGrant.IsAuthenticator;
     // Its own people see it — their company's name, their team.
     allow read when Membership.IsOrganizationMember where Membership.Any(m => m.Organization.Id == Id && m.Member == user);
     // …and whoever puts people in it (`ManagesMemberships`) reads where they are putting them, and changes nothing.

@@ -16,11 +16,11 @@ policy ManagesOrganizations => IsStaff;
 entity Person : Principal {
   [MaxLength(200)] string CodeHash = "";
   security {
-    allow read when IsAuthenticated || IsAuthenticator;
-    allow create when IsAuthenticator;
-    allow update when IsAuthenticated || IsAuthenticator where Id == user.Id;
-    allow update when IsAuthenticator;
-    deny read CodeHash when !IsAuthenticator;
+    allow read when IsAuthenticated || RoleGrant.IsAuthenticator;
+    allow create when RoleGrant.IsAuthenticator;
+    allow update when IsAuthenticated || RoleGrant.IsAuthenticator where Id == user.Id;
+    allow update when RoleGrant.IsAuthenticator;
+    deny read CodeHash when !RoleGrant.IsAuthenticator;
   }
 }
 
@@ -28,7 +28,7 @@ entity Person : Principal {
 entity Company : Organization {
   [MaxLength(40)] string AccountNumber = "";
   security {
-    allow read when IsStaff || IsAuthenticator;
+    allow read when IsStaff || RoleGrant.IsAuthenticator;
     allow read when Membership.IsOrganizationMember where IsMemberOf(this);
     allow create, update when IsStaff;
     // A company's buyer keeps its details up to date.
@@ -56,7 +56,7 @@ entity PurchaseOrder {
 /// is on.
 [AuthMethod]
 string SignInWithCode(string email, string code) {
-  var p = Person.FirstOrDefault(x => x.Email == NormalisedEmail(email));
+  var p = Person.FirstOrDefault(x => x.Email == AccountAddress.Normalised(email));
   if (p == null || !p.IsActive) { Security.VerifyPassword(code); return ""; }
   if (!Security.VerifyPassword(code, p.CodeHash)) { return ""; }
   Osysharp.Organizations.Membership.JoinByDomain(p);
@@ -89,8 +89,8 @@ entity CompanyMember : Membership {
     allow read, create, update, delete when IsStaff;
     allow read when Membership.IsOrganizationMember
       where Member == user || Membership.Any(m => m.Organization == Organization && m.Member == user);
-    allow read when IsAuthenticator;
-    allow create when IsAuthenticator where Source == MembershipSource.Domain;
+    allow read when RoleGrant.IsAuthenticator;
+    allow create when RoleGrant.IsAuthenticator where Source == MembershipSource.Domain;
   }
 }
 
