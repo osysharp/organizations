@@ -13,7 +13,7 @@ public entity OrganizationTier {
   /// The tier a new organisation is on when it names none.
   bool IsDefault = false;
   security {
-    allow read when IsAuthenticated || IsAuthenticator;
+    allow read when IsAuthenticated || RoleGrant.IsAuthenticator;
     allow create, update, delete when ManagesOrganizations;
   }
 

@@ -14,8 +14,8 @@ public entity VipMembership {
   security {
     // The managers and the sign-in flow see every one; a person sees that they are one.
     allow read when ManagesOrganizations;
-    allow read when IsAuthenticator;
-    allow read when ManagesOrganizations || IsAuthenticator || IsAuthenticated where Membership.Member == user;
+    allow read when RoleGrant.IsAuthenticator;
+    allow read when ManagesOrganizations || RoleGrant.IsAuthenticator || IsAuthenticated where Membership.Member == user;
     allow create, delete when ManagesOrganizations;
     deny create, delete when !ManagesOrganizations;
     deny update Membership;

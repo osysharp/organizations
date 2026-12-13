@@ -19,7 +19,7 @@ public entity Entitlement {
   DateTime? ValidFrom;
   DateTime? ValidUntil;
   security {
-    allow read when ManagesOrganizations || IsAuthenticator;
+    allow read when ManagesOrganizations || RoleGrant.IsAuthenticator;
     allow read when Membership.IsOrganizationMember where
       (Organization != null && Membership.Any(m => m.Organization == Organization && m.Member == user && m.IsActive))
       || (Tier != null && CustomerAccount.Any(a => a.Tier == Tier && Membership.Any(m => m.Organization.Id == a.Id && m.Member == user && m.IsActive)));

@@ -4,7 +4,7 @@
 app AccountsKitTests {
   model "model/**/*.osy";
   tests "**/*.test.osy";
-  use Osysharp.Identity@0;
+  use Osysharp.Identity@1;
   use Osysharp.Organizations@1;
   use Osysharp.Organizations.ServicePlans@1;
 }

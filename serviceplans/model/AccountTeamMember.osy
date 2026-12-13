@@ -13,8 +13,8 @@ public entity AccountTeamMember {
   security {
     // The managers see every team; the person on one sees it; the organisation's own people see who looks after them.
     allow read when ManagesOrganizations;
-    allow read when IsAuthenticator;
-    allow read when ManagesOrganizations || IsAuthenticator || IsAuthenticated
+    allow read when RoleGrant.IsAuthenticator;
+    allow read when ManagesOrganizations || RoleGrant.IsAuthenticator || IsAuthenticated
       where Member == user
          || Membership.Any(m => m.Organization == Organization && m.Member == user && m.IsActive);
     allow create, update, delete when ManagesOrganizations;

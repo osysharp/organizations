@@ -17,11 +17,11 @@ policy ManagesOrganizations => IsStaff;
 entity Person : Principal {
   [MaxLength(200)] string CodeHash = "";
   security {
-    allow read when IsAuthenticated || IsAuthenticator;
-    allow create when IsAuthenticator;
-    allow update when IsAuthenticated || IsAuthenticator where Id == user.Id;
-    allow update when IsAuthenticator;
-    deny read CodeHash when !IsAuthenticator;
+    allow read when IsAuthenticated || RoleGrant.IsAuthenticator;
+    allow create when RoleGrant.IsAuthenticator;
+    allow update when IsAuthenticated || RoleGrant.IsAuthenticator where Id == user.Id;
+    allow update when RoleGrant.IsAuthenticator;
+    deny read CodeHash when !RoleGrant.IsAuthenticator;
   }
 }
 
@@ -29,7 +29,7 @@ entity Person : Principal {
 entity Company : CustomerAccount {
   [MaxLength(40)] string AccountNumber = "";
   security {
-    allow read when IsStaff || IsAuthenticator;
+    allow read when IsStaff || RoleGrant.IsAuthenticator;
     allow read when Membership.IsOrganizationMember where IsMemberOf(this);
     allow create, update when IsStaff;
     // A company's buyer keeps its details up to date — but never its tier (the kit's floor).
@@ -57,7 +57,7 @@ entity Team : Organization {
 /// Sign in with an address and a code.
 [AuthMethod]
 string SignInWithCode(string email, string code) {
-  var p = Person.FirstOrDefault(x => x.Email == NormalisedEmail(email));
+  var p = Person.FirstOrDefault(x => x.Email == AccountAddress.Normalised(email));
   if (p == null || !p.IsActive) { Security.VerifyPassword(code); return ""; }
   if (!Security.VerifyPassword(code, p.CodeHash)) { return ""; }
   return Security.IssueJwt(p.Id, p.Email);
